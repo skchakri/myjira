@@ -1,32 +1,28 @@
 <%# locals: schedule (AgentSchedule). One row in a project's Scheduled list. %>
-<div id="agent_schedule_<%= schedule.id %>"
-     class="flex items-center gap-2 text-[12px] py-2 hair-b last:border-b-0 <%= 'opacity-55' unless schedule.enabled? %>">
-  <span class="font-mono text-[color:var(--color-amber-ink)] shrink-0"><%= schedule.agent&.glyph || "⏱" %></span>
-  <span class="font-semibold text-[color:var(--color-ink)] truncate max-w-[38%]" title="<%= schedule.prompt %>">
-    <%= schedule.agent&.name || schedule.prompt.to_s.truncate(48) %>
-  </span>
-  <span class="pill pill-quiet !py-0 !px-1.5 font-mono shrink-0" title="<%= schedule.cron %>"><%= cron_humanize(schedule.cron) %></span>
-  <span class="text-[10.5px] text-[color:var(--color-ink-faint)] shrink-0 truncate">
-    next <%= format_time(schedule.next_run_at) %><% if schedule.last_run_at %> · last <%= ago(schedule.last_run_at) %><% end %>
+<% name = schedule.agent&.name || schedule.prompt.to_s.truncate(48) %>
+<div id="agent_schedule_<%= schedule.id %>" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs hair-b last:border-b-0">
+  <span class="shrink-0 font-mono text-[color:var(--color-amber-ink)]" aria-hidden="true"><%= schedule.agent&.glyph || icon("clock", size: 13) %></span>
+  <span class="min-w-0 max-w-full truncate font-semibold text-[color:var(--color-ink)] sm:max-w-[38%]" title="<%= schedule.prompt %>"><%= name %></span>
+  <span class="pill pill-quiet shrink-0" title="<%= schedule.cron %>"><%= cron_humanize(schedule.cron) %></span>
+  <% unless schedule.enabled? %><span class="pill pill-skip">paused</span><% end %>
+  <span class="text-[11px] text-[color:var(--color-ink-faint)]">
+    <% if schedule.enabled? %>next <%= format_time(schedule.next_run_at) %><% end %><% if schedule.last_run_at %><%= " · " if schedule.enabled? %>last <%= ago(schedule.last_run_at) %><% end %>
   </span>
 
   <% if schedule.last_error.present? && schedule.last_status != "ok" %>
-    <span class="text-[10.5px] font-semibold shrink-0 truncate max-w-[30%]"
-          style="color:var(--color-fail-ink);"
+    <span class="inline-flex min-w-0 items-center gap-1 text-[11px] font-semibold text-[color:var(--color-fail-ink)]"
           title="<%= schedule.last_error %><%= " (failed at #{format_time(schedule.last_failed_at)})" if schedule.last_failed_at %>">
-      ⚠ <%= schedule.last_status == "skipped" ? "skipped" : "failed" %><%= " ×#{schedule.consecutive_failures}" if schedule.consecutive_failures.to_i > 1 %>
+      <%= icon_text("alert", "#{schedule.last_status == "skipped" ? "skipped" : "failed"}#{" ×#{schedule.consecutive_failures}" if schedule.consecutive_failures.to_i > 1}", size: 12) %>
     </span>
   <% end %>
 
-  <div class="ml-auto flex items-center gap-2 shrink-0">
-    <%= button_to (schedule.enabled? ? "pause" : "resume"), toggle_agent_schedule_path(schedule), method: :post,
-          form_class: "contents",
-          class: "text-[10.5px] text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-ink)] cursor-pointer" %>
-    <%= button_to "run now", run_now_agent_schedule_path(schedule), method: :post,
-          form_class: "contents",
-          class: "text-[10.5px] text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-amber-ink)] cursor-pointer" %>
-    <%= button_to "✕", agent_schedule_path(schedule), method: :delete,
-          form_class: "contents", data: { turbo_confirm: "Remove this schedule?" },
-          class: "text-[11px] text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-fail-ink)] cursor-pointer" %>
+  <div class="ml-auto flex shrink-0 items-center gap-1">
+    <%= button_to (schedule.enabled? ? "Pause" : "Resume"), toggle_agent_schedule_path(schedule), method: :post,
+          form_class: "contents", class: "btn btn-quiet btn-sm", "aria-label": "#{schedule.enabled? ? "Pause" : "Resume"} #{name}" %>
+    <%= button_to "Run now", run_now_agent_schedule_path(schedule), method: :post,
+          form_class: "contents", class: "btn btn-quiet btn-sm", "aria-label": "Run now: #{name}" %>
+    <%= button_to icon("trash", size: 13), agent_schedule_path(schedule), method: :delete,
+          form: { class: "contents", data: { turbo_confirm: "Remove the schedule for #{name}? It stops running. Its past sessions are kept.", confirm_label: "Remove schedule" } },
+          class: "btn btn-quiet btn-sm btn-icon hover:!text-[color:var(--color-fail-ink)]", title: "Remove schedule", "aria-label": "Remove the schedule for #{name}" %>
   </div>
 </div>

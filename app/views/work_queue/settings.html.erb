@@ -1,29 +1,30 @@
 <% content_for :title, "Work Queue settings · myjira" %>
 <div class="max-w-3xl">
-  <h1 class="text-xl font-semibold">Work Queue settings</h1>
-  <p class="text-sm mt-1" style="color: var(--color-ink-soft)">The routing table is the fallback and guardrail for the router (claude-haiku-5-5, low effort). A failed test leg or retry escalates to a stronger model. You can override the model per item, or lock it, from the item's log header.</p>
-  <%= form_with url: work_queue_settings_path, method: :patch, class: "mt-6 space-y-6" do %>
+  <%= page_header "Work Queue settings", crumbs: [["Work Queue", work_queue_path], "settings"],
+        sub: "This table is the ceiling for the router (claude-haiku-5-5, low effort). A failed test run or a retry moves up to a stronger model. You can set or lock the model for one item from its log header." do %>
+    <%= link_to "Costs", work_queue_costs_path, class: "btn btn-secondary" %>
+  <% end %>
+  <%= form_with url: work_queue_settings_path, method: :patch, class: "space-y-4" do %>
     <table class="wq-table">
-      <thead><tr><th>Phase</th><th>Model</th><th>Effort</th></tr></thead>
+      <thead><tr><th scope="col">Phase</th><th scope="col">Model</th><th scope="col">Effort</th></tr></thead>
       <tbody>
         <% WorkQueue::Router::PHASES.each do |ph| %>
           <tr>
             <td><%= ph %></td>
-            <td><select name="routing[<%= ph %>][model]" class="wq-input"><% WorkQueue::Router::MODELS.each do |m| %><option <%= "selected" if @routing.dig(ph, "model") == m %>><%= m %></option><% end %></select></td>
-            <td><select name="routing[<%= ph %>][effort]" class="wq-input"><% WorkQueue::Router::EFFORTS.each do |e| %><option <%= "selected" if @routing.dig(ph, "effort") == e %>><%= e %></option><% end %></select></td>
+            <td><select name="routing[<%= ph %>][model]" class="wq-input" aria-label="Model for <%= ph %>"><% WorkQueue::Router::MODELS.each do |m| %><option <%= "selected" if @routing.dig(ph, "model") == m %>><%= m %></option><% end %></select></td>
+            <td><select name="routing[<%= ph %>][effort]" class="wq-input" aria-label="Effort for <%= ph %>"><% WorkQueue::Router::EFFORTS.each do |e| %><option <%= "selected" if @routing.dig(ph, "effort") == e %>><%= e %></option><% end %></select></td>
           </tr>
         <% end %>
       </tbody>
     </table>
-    <button class="wq-btn wq-btn-primary">Save</button> <%= link_to "Back to queue", work_queue_path, class: "wq-link" %>
-    <%= link_to "Costs", work_queue_costs_path, class: "wq-link" %>
+    <button class="wq-btn wq-btn-primary">Save routing</button>
   <% end %>
 
   <section class="mt-10" aria-labelledby="wq-ladder-h">
     <h2 id="wq-ladder-h" class="text-lg font-semibold">What a retry costs</h2>
-    <p class="wq-hint mt-1">The table above is the ceiling for a first attempt: the router may pick something cheaper, never a stronger model. Each failed attempt moves one step: a stronger model first, then one more effort level, never past <%= WorkQueue::Router::EFFORT_CEILING %>. Only your own override or the table can use max.</p>
-    <table class="wq-table">
-      <thead><tr><th>Phase</th><th>First attempt (at most)</th><th>After 1 failure</th><th>After 2 failures</th></tr></thead>
+    <p class="wq-hint mt-1 max-w-[75ch]">The table above is the ceiling for a first attempt: the router may pick something cheaper, never a stronger model. Each failed attempt moves one step: a stronger model first, then one more effort level, never past <%= WorkQueue::Router::EFFORT_CEILING %>. Only your own override or the table can use max.</p>
+    <div class="table-wrap"><table class="wq-table">
+      <thead><tr><th scope="col">Phase</th><th scope="col">First attempt (at most)</th><th scope="col">After 1 failure</th><th scope="col">After 2 failures</th></tr></thead>
       <tbody>
         <% WorkQueue::Router::PHASES.each do |ph| %>
           <tr>
@@ -34,12 +35,12 @@
           </tr>
         <% end %>
       </tbody>
-    </table>
+    </table></div>
   </section>
 
   <section class="mt-10" aria-labelledby="wq-rules-h">
     <h2 id="wq-rules-h" class="text-lg font-semibold">Always-allowed tools</h2>
-    <p class="wq-hint mt-1">Claude Code allowedTools rules the server runner passes for this project, e.g. <code>Bash(bin/rails test:*)</code>, <code>Bash(git push:*)</code>, <code>WebFetch</code>. Edits are auto-accepted (acceptEdits); anything else is denied and shown as Allow once / Always allow / Deny chips. A command you allow once twice becomes a rule here by itself.</p>
+    <p class="wq-hint mt-1 max-w-[75ch]">Claude Code allowedTools rules the server runner passes for this project, e.g. <code>Bash(bin/rails test:*)</code>, <code>Bash(git push:*)</code>, <code>WebFetch</code>. Edits are auto-accepted (acceptEdits); anything else is denied and shown as Allow once / Always allow / Deny chips. A command you allow once twice becomes a rule here by itself.</p>
     <%= form_with url: work_queue_settings_path, method: :get, class: "mt-3 flex items-center gap-2", data: { controller: "auto-submit" } do %>
       <label class="wq-label" for="rules-slug">Project</label>
       <select id="rules-slug" name="slug" class="wq-input" data-action="change->auto-submit#submit">
@@ -85,7 +86,7 @@
 
   <section class="mt-10" aria-labelledby="wq-limit-h">
     <h2 id="wq-limit-h" class="text-lg font-semibold">Follow-up limit</h2>
-    <p class="wq-hint mt-1">Per project. Agents file follow-ups faster than they can be reviewed, so once this many of the project's tasks are waiting on you (questions, approvals, reviews, stalled, failed), new agent-filed follow-ups are held instead of started. They start by themselves, oldest first, when the count drops below the limit. Follow-ups you type yourself and Run now are never held. Nice-to-have follow-ups never start by themselves; you start or drop them as a batch on their parent.</p>
+    <p class="wq-hint mt-1 max-w-[75ch]">Per project. Agents file follow-ups faster than they can be reviewed, so once this many of the project's tasks are waiting on you (questions, approvals, reviews, stalled, failed), new agent-filed follow-ups are held instead of started. They start by themselves, oldest first, when the count drops below the limit. Follow-ups you type yourself and Run now are never held. Nice-to-have follow-ups never start by themselves; you start or drop them as a batch on their parent.</p>
     <% if @slug %>
       <%= form_with url: work_queue_settings_path, method: :patch, class: "mt-3 flex flex-wrap items-center gap-2" do %>
         <%= hidden_field_tag :slug, @slug %>
@@ -101,7 +102,7 @@
 
   <section class="mt-10" aria-labelledby="wq-budget-h">
     <h2 id="wq-budget-h" class="text-lg font-semibold">Daily budget</h2>
-    <p class="wq-hint mt-1">Optional, per project. Once the server runner has spent this much on a project today, new tasks for it wait as queued until tomorrow. Run now on a task overrides it; tasks already running finish their phase. Leave blank for no budget.</p>
+    <p class="wq-hint mt-1 max-w-[75ch]">Optional, per project. Once the server runner has spent this much on a project today, new tasks for it wait as queued until tomorrow. Run now on a task overrides it; tasks already running finish their phase. Leave blank for no budget.</p>
     <% if @slug %>
       <%= form_with url: work_queue_settings_path, method: :patch, class: "mt-3 flex flex-wrap items-center gap-2" do %>
         <%= hidden_field_tag :slug, @slug %>

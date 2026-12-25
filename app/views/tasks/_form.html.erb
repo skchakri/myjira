@@ -1,9 +1,5 @@
 <%= form_with model: [@project, task], class: "max-w-3xl space-y-4" do |f| %>
-  <% if task.errors.any? %>
-    <div class="rounded-md border border-[color:var(--color-fail-wash)] bg-[color:var(--color-fail-wash)] p-3 text-sm text-[color:var(--color-fail-ink)]">
-      <ul class="list-disc ml-5"><% task.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
-    </div>
-  <% end %>
+  <%= render "shared/form_errors", record: task %>
 
   <%= render "shared/field", form: f, attribute: :title, required: true %>
   <%= render "shared/field", form: f, attribute: :description,
@@ -39,7 +35,7 @@
         hint: "Routing/triage tags — e.g. needs-human, agent-authored, flaky." %>
 
   <div class="flex items-center gap-2 pt-2">
-    <%= f.submit class: "inline-flex items-center rounded-md bg-[color:var(--color-amber-ink)] px-3 py-1.5 text-sm font-medium text-[color:var(--color-paper)] hover:bg-[color:var(--color-amber-ink-hover)] cursor-pointer" %>
-    <%= link_to "Cancel", @project, class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-2" %>
+    <%= f.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", @project, class: "btn btn-quiet" %>
   </div>
 <% end %>

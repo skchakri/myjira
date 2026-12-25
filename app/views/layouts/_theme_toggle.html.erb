@@ -1,7 +1,7 @@
 <%# Colour-theme toggle — Light / Auto / Dark segmented control. The theme
     controller persists the choice in localStorage and flips data-theme on
     <html>; an inline <head> script applies it before first paint. %>
-<div class="flex items-center justify-between px-[10px] pt-2" data-controller="theme">
+<div class="flex items-center justify-between px-[10px] pt-2" data-controller="theme" data-action="turbo:morph@document->theme#render">
   <span class="eyebrow">Theme</span>
   <div class="theme-seg-group" role="group" aria-label="Colour theme">
     <button type="button" class="theme-seg" data-theme-target="option" data-theme-value="light"

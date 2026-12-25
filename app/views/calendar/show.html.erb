@@ -3,51 +3,31 @@
    hide_param  = @hidden.join(",").presence
    chips_per_day = 4 %>
 
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <div class="min-w-0">
-    <div class="flex items-center gap-2 eyebrow">
-      <%= link_to "clients", clients_path, class: "hover:text-[color:var(--color-ink)]" %>
-      <span>/</span><span class="text-[color:var(--color-ink-soft)]">calendar</span>
-    </div>
-    <h1 class="font-display text-[44px] leading-[1.05] tracking-tight mt-1">Calendar</h1>
-    <p class="text-[color:var(--color-ink-soft)] text-sm mt-0.5">
-      Every recurring job on this machine and in Claude, in <span class="font-mono text-[12px]"><%= @zone.tzinfo.name %></span>.
-      <% if @last_synced %>
-        System jobs synced <%= time_ago_in_words(@last_synced) %> ago.
-      <% else %>
-        System jobs haven't synced yet — the host launcher pushes them every few minutes.
-      <% end %>
-    </p>
-  </div>
-
-  <nav class="flex items-center gap-1.5" aria-label="Month">
-    <%= link_to calendar_path(month: month_param.(@month.prev_month), hide: hide_param),
-          class: "paper grid place-items-center h-10 w-10 hover:text-[color:var(--color-amber-ink)]", aria: { label: "Previous month" } do %>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-    <% end %>
-    <%= link_to "Today", calendar_path(hide: hide_param),
-          class: "paper h-10 px-3 grid place-items-center text-sm hover:text-[color:var(--color-amber-ink)]" %>
-    <%= link_to calendar_path(month: month_param.(@month.next_month), hide: hide_param),
-          class: "paper grid place-items-center h-10 w-10 hover:text-[color:var(--color-amber-ink)]", aria: { label: "Next month" } do %>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-    <% end %>
-    <h2 class="ml-2 font-display text-xl tabular min-w-[150px]"><%= @month.strftime("%B %Y") %></h2>
+<% synced = @last_synced ? "System jobs synced #{time_ago_in_words(@last_synced)} ago." : "System jobs haven't synced yet. The launcher on this machine sends them every few minutes." %>
+<%= page_header "Calendar", sub: "Every recurring job on this machine and in Claude, in #{@zone.tzinfo.name} time. #{synced}" do %>
+  <h2 class="min-w-36 font-display text-xl tabular"><%= @month.strftime("%B %Y") %></h2>
+  <nav class="flex items-center gap-1" aria-label="Month">
+    <%= link_to icon("chevron-left"), calendar_path(month: month_param.(@month.prev_month), hide: hide_param), class: "btn btn-secondary btn-icon", "aria-label": "Previous month" %>
+    <%= link_to "Today", calendar_path(hide: hide_param), class: "btn btn-secondary" %>
+    <%= link_to icon("chevron-right"), calendar_path(month: month_param.(@month.next_month), hide: hide_param), class: "btn btn-secondary btn-icon", "aria-label": "Next month" %>
   </nav>
-</div>
+<% end %>
 
-<div class="flex flex-wrap gap-2 mt-5" role="group" aria-label="Show sources">
+<div class="flex flex-wrap gap-2" role="group" aria-label="Sources">
   <% CalendarJob::SOURCES.each do |src, meta| %>
-    <%= link_to calendar_toggle_path(src, @month, @hidden),
-          class: "cal-filter cal-src-#{src}", aria: { pressed: !@hidden.include?(src) } do %>
+    <% shown = @hidden.exclude?(src) %>
+    <%= link_to calendar_toggle_path(src, @month, @hidden), title: "#{shown ? "Hide" : "Show"} these jobs",
+          class: "cal-filter cal-src-#{src} #{shown ? "cal-filter-on" : "cal-filter-off"}" do %>
+      <span class="sr-only"><%= shown ? "Hide" : "Show" %></span>
       <%= calendar_source_glyph(src) %>
       <span><%= meta[:label] %></span>
-      <span class="font-mono tabular text-[10.5px] text-[color:var(--color-ink-faint)]"><%= @source_counts[src].to_i %></span>
+      <span class="font-mono tabular text-[11px] text-[color:var(--color-ink-faint)]"><%= @source_counts[src].to_i %></span>
     <% end %>
   <% end %>
 </div>
 
-<div class="grid gap-5 mt-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-  <section aria-label="<%= @month.strftime("%B %Y") %>">
+<div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+  <section aria-label="Jobs in <%= @month.strftime("%B %Y") %>">
     <%# Month grid (tablet and up) %>
     <div class="hidden md:block paper overflow-hidden">
       <div class="grid grid-cols-7 hair-b">
@@ -71,7 +51,7 @@
             <% end %>
             <% if occs.size > chips_per_day %>
               <details class="text-[11px]">
-                <summary class="cursor-pointer px-1 text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-amber-ink)]">+<%= occs.size - chips_per_day %> more</summary>
+                <summary class="inline-flex min-h-6 cursor-pointer items-center px-1 text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-amber-ink)]">+<%= occs.size - chips_per_day %> more</summary>
                 <div class="flex flex-col gap-1 mt-1">
                   <% occs.drop(chips_per_day).each do |occ| %>
                     <%= render "calendar/chip", occ: occ %>
@@ -88,22 +68,24 @@
     <div class="md:hidden space-y-3">
       <% month_days = (@month..@month.end_of_month).select { |d| @by_day[d].present? } %>
       <% if month_days.empty? %>
-        <div class="paper px-5 py-8 text-center text-sm text-[color:var(--color-ink-soft)]">Nothing scheduled this month.</div>
+        <div class="paper"><%= empty_state "Nothing scheduled this month", icon: "calendar" %></div>
       <% end %>
-      <% month_days.each do |day| %>
-        <div class="paper p-3">
-          <div class="eyebrow mb-2 <%= 'text-[color:var(--color-amber-ink)]' if day == @today %>"><%= day.strftime("%a %b %-d") %><%= " · today" if day == @today %></div>
-          <div class="flex flex-col gap-1.5">
-            <% @by_day[day].each do |occ| %>
-              <div class="min-h-[36px] flex"><%= render "calendar/chip", occ: occ %></div>
-            <% end %>
-          </div>
-        </div>
+      <%# This month opens at today; the days before it are one tap away. %>
+      <% earlier, days = month_days.partition { |d| d < @today } %>
+      <% earlier, days = [], month_days if days.empty? %>
+      <% if earlier.any? %>
+        <details class="space-y-3">
+          <summary class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]">
+            <%= icon("chevron-right", size: 14, class: "fold-car") %> <%= pluralize(earlier.size, "earlier day") %> this month
+          </summary>
+          <%= render partial: "calendar/agenda_day", collection: earlier, as: :day %>
+        </details>
       <% end %>
+      <%= render partial: "calendar/agenda_day", collection: days, as: :day %>
     </div>
   </section>
 
-  <aside class="space-y-5">
+  <div class="space-y-5">
     <div class="paper p-4">
       <h2 class="eyebrow mb-3">Up next</h2>
       <% if @upcoming.empty? %>
@@ -112,7 +94,7 @@
         <ol class="space-y-1.5">
           <% @upcoming.each do |occ| %>
             <li class="flex items-start gap-2">
-              <span class="font-mono tabular text-[10.5px] text-[color:var(--color-ink-faint)] w-[66px] shrink-0 pt-1"><%= occ.at.strftime("%a %-d %H:%M") %></span>
+              <span class="font-mono tabular text-[11px] text-[color:var(--color-ink-faint)] w-12 shrink-0 pt-1"><%= occ.at.strftime("%a %-d") %></span>
               <%= render "calendar/chip", occ: occ %>
             </li>
           <% end %>
@@ -123,7 +105,7 @@
     <div class="paper p-4">
       <h2 class="eyebrow">Suggested from your sessions</h2>
       <p class="text-[12px] text-[color:var(--color-ink-soft)] mt-1 mb-3">
-        Things you keep asking Claude to do, at the cadence you've been doing them. Open one to schedule it.
+        Things you keep asking Claude to do, as often as you ask for them. Open one to schedule it.
       </p>
       <% if @suggestions.empty? %>
         <p class="text-sm text-[color:var(--color-ink-soft)]">No suggestions yet.</p>
@@ -136,7 +118,7 @@
                 <%= calendar_source_glyph("suggested") %>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate"><%= job.title %></span>
-                  <span class="block text-[10.5px] text-[color:var(--color-ink-soft)] truncate">
+                  <span class="block text-[11px] text-[color:var(--color-ink-soft)] truncate">
                     <%= job.schedule_label || job.cron %><%= " · #{job.project.name}" if job.project %><%= " · scheduled" if job.promoted? %>
                   </span>
                 </span>
@@ -146,7 +128,7 @@
         </ul>
       <% end %>
     </div>
-  </aside>
+  </div>
 </div>
 
-<turbo-frame id="calendar_drawer"></turbo-frame>
+<%= turbo_frame_tag "calendar_drawer", src: flash[:open] %>

@@ -27,7 +27,7 @@ class AgentSchedule < ApplicationRecord
   # The parsed cron (Fugit::Cron), or nil when the expression is invalid.
   def fugit
     return @fugit if defined?(@fugit)
-    @fugit = (Fugit.parse_cron(cron) if cron.present?)
+    @fugit = CalendarJob.parse_cron(cron)
   end
 
   # Next fire time strictly after `from`, as a Time (nil if the cron is invalid).

@@ -1,24 +1,17 @@
 <%= form_with model: project, class: "max-w-2xl space-y-4" do |f| %>
-  <% if project.errors.any? %>
-    <div class="rounded-md border border-[color:var(--color-fail-wash)] bg-[color:var(--color-fail-wash)] p-3 text-sm text-[color:var(--color-fail-ink)]">
-      <%= pluralize(project.errors.count, "error") %> prevented saving:
-      <ul class="list-disc ml-5 mt-1">
-        <% project.errors.full_messages.each do |m| %><li><%= m %></li><% end %>
-      </ul>
-    </div>
-  <% end %>
+  <%= render "shared/form_errors", record: project %>
 
   <%= render "shared/field", form: f, attribute: :name, required: true %>
   <%= render "shared/field", form: f, attribute: :slug,
-        placeholder: "auto-generated from name",
+        placeholder: "Made from the name if left blank",
         input_class: "font-mono",
-        hint: "lowercase / digits / dashes — used in URLs and API calls." %>
+        hint: "Lowercase letters, digits and dashes. Used in URLs and API calls." %>
   <%= render "shared/field", form: f, attribute: :description, type: :textarea, rows: 3 %>
 
   <%= render "shared/field", form: f, attribute: :memory_preamble, type: :textarea, rows: 5,
         label: "Project memory",
-        placeholder: "Durable notes prepended into every agent launch — conventions, where things live, gotchas…",
-        hint: "Static preamble carried into every CLI session for this project. Learned facts accumulate automatically alongside it." %>
+        placeholder: "Conventions, where things live, gotchas…",
+        hint: "Every Claude session in this project starts with these notes. Facts learned along the way are added on their own." %>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <%= render "shared/field", form: f, attribute: :repo_path,
@@ -29,20 +22,20 @@
           input_class: "font-mono" %>
     <%= render "shared/field", form: f, attribute: :category, type: :select,
           choices: Project::CATEGORIES,
-          include_blank: "(auto from path)",
-          hint: "workspace group shown in the sidebar." %>
+          include_blank: "Auto, from the repo path",
+          hint: "The sidebar group it is listed under." %>
   </div>
 
   <div class="flex items-start gap-2 pt-1">
-    <%= f.check_box :listed, class: "mt-0.5 rounded border-[color:var(--color-hair)] text-[color:var(--color-amber-ink)] focus:ring-[color:var(--color-amber-ink)]" %>
+    <%= f.check_box :listed, class: "mt-0.5" %>
     <div>
-      <%= f.label :listed, "Pin to Clients sidebar", class: "block text-sm font-medium text-[color:var(--color-ink-soft)]" %>
+      <%= f.label :listed, "Pin to the sidebar", class: "block text-sm font-medium text-[color:var(--color-ink-soft)]" %>
       <p class="text-xs text-[color:var(--color-ink-faint)]">Always list this project in the sidebar, even before it has any tasks.</p>
     </div>
   </div>
 
   <div class="flex items-center gap-2 pt-2">
-    <%= f.submit class: "inline-flex items-center rounded-md bg-[color:var(--color-amber-ink)] px-3 py-1.5 text-sm font-medium text-[color:var(--color-paper)] hover:bg-[color:var(--color-amber-ink-hover)] cursor-pointer" %>
-    <%= link_to "Cancel", projects_path, class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-2" %>
+    <%= f.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", (project.persisted? ? project : projects_path), class: "btn btn-quiet" %>
   </div>
 <% end %>

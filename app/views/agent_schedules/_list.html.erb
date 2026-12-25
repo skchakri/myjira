@@ -5,9 +5,9 @@
 <% if schedules.any? %>
   <section class="paper rounded-lg p-3 mb-4">
     <div class="flex items-center gap-2 mb-1.5">
-      <span class="eyebrow">Scheduled</span>
+      <h2 class="eyebrow">Scheduled</h2>
       <span class="text-[11px] text-[color:var(--color-ink-faint)] tabular"><%= schedules.size %></span>
-      <span class="ml-auto text-[10.5px] text-[color:var(--color-ink-faint)]">fires via the host launcher daemon</span>
+      <span class="ml-auto text-[11px] text-[color:var(--color-ink-faint)]">started by the launcher on this machine</span>
     </div>
     <% schedules.each do |s| %>
       <%= render "agent_schedules/schedule", schedule: s %>

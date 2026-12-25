@@ -1,22 +1,20 @@
-<% content_for :title, "Playbooks" %>
-<div class="flex items-baseline justify-between mb-4">
-  <div>
-    <div class="text-xs text-[color:var(--color-ink-soft)] font-mono"><%= link_to @project.name, @project, class: "hover:underline" %> / playbooks</div>
-    <h1 class="text-xl font-semibold text-[color:var(--color-ink)]">Playbooks — <%= @project.name %></h1>
-  </div>
-  <%= link_to "+ New playbook", new_project_playbook_path(@project), class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md" %>
-</div>
+<% content_for :title, "#{@project.name} · Playbooks" %>
+<%= project_header @project, :playbooks, sub: "Saved run recipes: a prompt plus its success criteria and guardrails, triggered now or on a schedule." do %>
+  <%= link_to icon_text("plus", "New playbook"), new_project_playbook_path(@project), class: "btn btn-primary" %>
+<% end %>
 
 <%= card do %>
   <% if @playbooks.empty? %>
-    <p class="text-sm text-[color:var(--color-ink-soft)]">No playbooks yet. A playbook is a saved, reusable run recipe — a prompt plus success criteria and guardrails — that you can trigger now or put on a cron, tracking pass/fail history each run.</p>
+    <%= empty_state "No playbooks yet", "Save a prompt you run often. Each run is recorded, so you can see its pass and fail history.", icon: "book" do %>
+      <%= link_to icon_text("plus", "New playbook"), new_project_playbook_path(@project), class: "btn btn-secondary" %>
+    <% end %>
   <% else %>
     <ul class="divide-y divide-[color:var(--color-hair)]">
       <% @playbooks.each do |p| %>
         <% m = @metrics[p.id] %>
         <li class="py-3 flex items-center justify-between gap-4">
           <div class="min-w-0">
-            <%= link_to p.name, [@project, p], class: "text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-ink-soft)]" %>
+            <%= link_to p.name, [@project, p], class: "text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-amber-ink)]" %>
             <div class="text-xs text-[color:var(--color-ink-soft)] mt-0.5 flex gap-2 items-center flex-wrap">
               <% if p.agent %><span class="font-mono"><%= p.agent.glyph %> <%= p.agent.name %></span><% end %>
               <% unless p.enabled? %><span class="pill pill-skip">paused</span><% end %>

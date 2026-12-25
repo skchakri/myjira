@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html class="h-full">
+<html lang="en" class="h-full">
   <head>
-    <title><%= content_for(:title) || "myjira" %></title>
+    <title><%= page_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -38,12 +38,14 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
   <body class="h-full">
-    <div class="flex min-h-screen" data-controller="client-filter web-push sidebar"
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <div class="flex min-h-screen" data-controller="client-filter web-push sidebar" data-action="client-filter:open->sidebar#reveal turbo:morph@document->sidebar#sync turbo:morph@document->client-filter#sync"
          data-web-push-public-key-value="<%= ENV['VAPID_PUBLIC_KEY'] %>"
          data-sidebar-default-value="<%= sb_default %>" data-sidebar-page-value="<%= sb_page %>">
       <!-- Slim rail shown while the sidebar is collapsed; its left edge opens the drawer. -->
@@ -51,33 +53,17 @@
         <span class="sb-edge" aria-hidden="true"></span>
         <%= render "layouts/sidebar_toggle" %>
       </div>
-      <!-- ========== Sidebar ========== -->
-      <aside id="app-sidebar" class="sb-aside w-[260px] shrink-0 hair-r flex flex-col sticky top-0 h-screen"
+      <div class="sb-scrim" data-action="click->sidebar#closeDrawer" aria-hidden="true"></div>
+      <!-- ========== Sidebar (a drawer below 1024px) ========== -->
+      <aside id="app-sidebar" class="sb-aside lg:w-[260px] shrink-0 hair-r flex flex-col lg:sticky lg:top-0 lg:h-screen" aria-label="Sidebar"
              data-sidebar-target="aside" data-action="mouseleave->sidebar#unpeek click->sidebar#pin">
         <!-- Brand -->
         <div class="px-4 pt-5 pb-4 flex items-start justify-between gap-2">
           <%= link_to root_path, class: "flex items-center gap-2.5 text-[color:var(--color-ink)]" do %>
-            <svg class="h-7 w-7 shrink-0" viewBox="0 0 512 512" aria-hidden="true">
-              <defs>
-                <linearGradient id="mj-side-bg" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#1A1814"/><stop offset="1" stop-color="#4A463E"/>
-                </linearGradient>
-                <linearGradient id="mj-side-ck" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#E0A570"/><stop offset="1" stop-color="#B8502A"/>
-                </linearGradient>
-              </defs>
-              <rect width="512" height="512" rx="112" fill="url(#mj-side-bg)"/>
-              <rect x="136" y="176" width="40"  height="40"  rx="10" fill="#F7F4ED" fill-opacity="0.18"/>
-              <rect x="200" y="184" width="176" height="24" rx="12" fill="#F7F4ED" fill-opacity="0.55"/>
-              <rect x="136" y="240" width="40"  height="40"  rx="10" fill="#F7F4ED" fill-opacity="0.18"/>
-              <rect x="200" y="248" width="140" height="24" rx="12" fill="#F7F4ED" fill-opacity="0.42"/>
-              <rect x="136" y="304" width="40"  height="40"  rx="10" fill="#F7F4ED" fill-opacity="0.18"/>
-              <rect x="200" y="312" width="160" height="24" rx="12" fill="#F7F4ED" fill-opacity="0.32"/>
-              <path d="M148 194 l18 18 l30 -34" fill="none" stroke="url(#mj-side-ck)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <%= render "layouts/brand_mark", id: "mj-side", size: 28 %>
             <div class="leading-tight">
               <div class="font-display text-[22px] tracking-tight">myjira</div>
-              <div class="eyebrow mt-[2px]">testing · gaps · plans</div>
+              <div class="eyebrow mt-[2px] whitespace-nowrap !tracking-[0.02em]">testing · gaps · plans</div>
             </div>
           <% end %>
           <%= render "layouts/sidebar_toggle" %>
@@ -90,91 +76,45 @@
           <%= form_with url: search_path, method: :get do %>
             <label class="relative block">
               <span class="sr-only">Search everything</span>
-              <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[color:var(--color-ink-faint)]" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <%= icon("search", size: 13, class: "absolute left-2.5 top-1/2 -translate-y-1/2 text-[color:var(--color-ink-faint)]") %>
               <input
                 type="search"
                 name="q"
                 value="<%= params[:controller] == 'search' ? params[:q] : nil %>"
                 placeholder="Search everything"
                 aria-label="Search everything"
-                class="w-full pl-7 pr-3 py-1.5 text-sm bg-[color:var(--color-paper-raised)] hair-all rounded-md text-[color:var(--color-ink)] placeholder-[color:var(--color-ink-faint)] focus:border-[color:var(--color-amber-ink)] outline-none"
+                class="w-full pl-8 pr-3 py-1.5 text-sm"
               />
             </label>
           <% end %>
         </div>
 
-        <%# Primary nav: the five places in daily use. Everything else sits under More. %>
+        <%# Primary nav: the places in daily use. Everything else sits under More. %>
         <% primary_controllers = %w[inbox work_queue conversations conversation_messages session_commands document_library documents
                                     browser_tasks browser_messages calendar calendar_jobs search] %>
         <% more_here = primary_controllers.exclude?(controller_name) %>
         <nav class="px-2 pb-2 shrink-0" aria-label="Main">
           <%# Inbox: what is waiting on the person across every project's queue (the home page) %>
           <% waiting = WorkQueue::Inbox.counts
-             inbox_dot, inbox_label = if waiting["overdue"].positive? then ["dot-fail", "#{waiting['overdue']} waiting over 3 days"]
-                         elsif waiting["total"].positive? then ["dot-pass", "#{waiting['total']} waiting on you"]
-                         else ["dot-idle", "nothing waiting"]
-                         end %>
-          <%= link_to inbox_path, class: "clink #{controller_name == 'inbox' ? 'clink-active' : ''}" do %>
-            <span class="dot <%= inbox_dot %>" role="img" aria-label="Inbox: <%= inbox_label %>" title="Inbox: <%= inbox_label %>"></span>
-            <span class="truncate">Inbox</span>
-            <% if waiting["total"].positive? %>
-              <span id="sidebar_inbox_count" class="ml-auto text-[10.5px] tabular font-mono <%= waiting['overdue'].positive? ? 'text-[color:var(--color-fail-ink)]' : 'text-[color:var(--color-ink-faint)]' %>"><%= waiting["total"] %></span>
-            <% else %>
-              <span class="clink-slug truncate max-w-[90px]">clear</span>
-            <% end %>
-          <% end %>
-
-          <%# Conversations hub — every CLI session, grouped by project %>
-          <%= link_to work_queue_path, class: "clink #{controller_name == 'work_queue' ? 'clink-active' : ''}" do %>
-            <span class="dot dot-idle" aria-hidden="true"></span>
-            <span class="truncate">Work Queue</span>
-            <span class="clink-slug truncate max-w-[90px]">live</span>
-          <% end %>
-
-          <% convo_active = controller_name == "conversations" %>
-          <%= link_to conversations_path, class: "clink #{convo_active ? 'clink-active' : ''}" do %>
-            <span class="dot dot-idle" aria-hidden="true"></span>
-            <span class="truncate">Conversations</span>
-            <% if conversations_total.positive? %>
-              <span class="ml-auto text-[10.5px] tabular font-mono text-[color:var(--color-ink-faint)]"><%= conversations_total %></span>
-            <% else %>
-              <span class="clink-slug truncate max-w-[90px]">cli</span>
-            <% end %>
-          <% end %>
-
+             inbox_status = if waiting["overdue"].positive? then ["dot-fail", "#{waiting['overdue']} waiting over 3 days"]
+                            elsif waiting["total"].positive? then ["dot-pass", "#{waiting['total']} waiting on you"]
+                            end %>
+          <%= nav_row "Inbox", inbox_path, icon: "inbox", active: controller_name == "inbox", status: inbox_status,
+                      count: { n: waiting["total"], tone: waiting["overdue"].positive? ? :fail : :quiet, id: "sidebar_inbox_count" } %>
+          <%= nav_row "Work Queue", work_queue_path, icon: "list-checks", active: controller_name == "work_queue" %>
+          <%# Conversations hub: every CLI session, grouped by project %>
+          <%= nav_row "Conversations", conversations_path, icon: "message", active: controller_name == "conversations", count: { n: conversations_total } %>
           <%# Documents: every project's plans, specs, reports and notes %>
-          <% docs_active = %w[document_library documents].include?(controller_name) %>
-          <%= link_to documents_path, class: "clink #{docs_active ? 'clink-active' : ''}" do %>
-            <span class="dot dot-idle" aria-hidden="true"></span>
-            <span class="truncate">Documents</span>
-            <span class="clink-slug truncate max-w-[90px]">plans</span>
-          <% end %>
-
-          <%# Relay channel %>
+          <%= nav_row "Documents", documents_path, icon: "file-text", active: %w[document_library documents].include?(controller_name) %>
+          <%# Relay: work handed to Claude in Chrome %>
           <% relay = browser_relay_stats
-             relay_active = controller_name == "browser_tasks"
-             relay_dot, relay_label = if relay[:waiting].positive? then ["dot-fail", "waiting on you"]
-                         elsif relay[:open].positive? then ["dot-pass", "active"]
-                         else ["dot-idle", "idle"]
-                         end %>
-          <%= link_to browser_tasks_path, class: "clink #{relay_active ? 'clink-active' : ''}" do %>
-            <span class="dot <%= relay_dot %>" role="img" aria-label="Relay status: <%= relay_label %>" title="Relay status: <%= relay_label %>"></span>
-            <span class="truncate">Relay</span>
-            <% if relay[:open].positive? %>
-              <span class="ml-auto text-[10.5px] tabular font-mono <%= relay[:waiting].positive? ? 'text-[color:var(--color-fail-ink)]' : 'text-[color:var(--color-ink-faint)]' %>">
-                <%= relay[:open] %>
-              </span>
-            <% else %>
-              <span class="clink-slug truncate max-w-[90px]">chrome</span>
-            <% end %>
-          <% end %>
-
-          <%# Calendar — every recurring job: myjira/Claude schedules, cron, timers %>
-          <%= link_to calendar_path, class: "clink #{controller_name.start_with?('calendar') ? 'clink-active' : ''}" do %>
-            <span class="dot dot-idle" aria-hidden="true"></span>
-            <span class="truncate">Calendar</span>
-            <span class="clink-slug truncate max-w-[90px]">cron</span>
-          <% end %>
+             relay_status = if relay[:waiting].positive? then ["dot-fail", "Relay: waiting on you"]
+                            elsif relay[:open].positive? then ["dot-pass", "Relay: active"]
+                            end %>
+          <%= nav_row "Relay", browser_tasks_path, icon: "relay", active: controller_name == "browser_tasks", status: relay_status,
+                      count: { n: relay[:open], tone: relay[:waiting].positive? ? :fail : :quiet } %>
+          <%# Calendar: every recurring job (myjira/Claude schedules, cron, timers) %>
+          <%= nav_row "Calendar", calendar_path, icon: "calendar", active: controller_name.start_with?("calendar") %>
         </nav>
 
         <div class="my-1.5 mx-3 h-px shrink-0" style="background:var(--color-hair-soft);"></div>
@@ -191,56 +131,28 @@
               <span class="clink-slug">projects · review</span>
             </summary>
             <nav class="px-2 pb-1" aria-label="More">
-          <%# Cross-project review queue — every in_review item in one place %>
-          <% review_active = controller_name == "reviews"
-             review_count  = review_queue_count %>
-          <%= link_to review_path, class: "clink #{review_active ? 'clink-active' : ''}" do %>
-            <span class="dot <%= review_count.positive? ? 'dot-pass' : 'dot-idle' %>" role="img" aria-label="Items awaiting review: <%= review_count %>" title="Items awaiting review: <%= review_count %>"></span>
-            <span class="truncate">Review queue</span>
-            <% if review_count.positive? %>
-              <span class="ml-auto text-[10.5px] tabular font-mono text-[color:var(--color-pass-ink)]"><%= review_count %></span>
-            <% else %>
-              <span class="clink-slug truncate max-w-[90px]">prs</span>
-            <% end %>
-          <% end %>
-
-          <%# Cross-project approvals inbox — items parked waiting on the human %>
-          <% approvals_active = controller_name == "approvals"
-             appr_count = approvals_count %>
-          <%= link_to approvals_path, class: "clink #{approvals_active ? 'clink-active' : ''}" do %>
-            <span class="dot <%= appr_count.positive? ? 'dot-pass' : 'dot-idle' %>" role="img" aria-label="Items awaiting you: <%= appr_count %>" title="Items awaiting you: <%= appr_count %>"></span>
-            <span class="truncate">Approvals</span>
-            <% if appr_count.positive? %>
-              <span class="ml-auto text-[10.5px] tabular font-mono text-[color:var(--color-amber-ink)]"><%= appr_count %></span>
-            <% else %>
-              <span class="clink-slug truncate max-w-[90px]">inbox</span>
-            <% end %>
-          <% end %>
-
-              <%= link_to projects_path, class: "clink #{controller_name == 'projects' && action_name == 'index' ? 'clink-active' : ''}" do %>
-                <span class="dot dot-idle" aria-hidden="true"></span>
-                <span class="truncate">All projects</span>
-                <span class="clink-slug truncate max-w-[90px]">list</span>
-              <% end %>
-              <a href="/api/v1/spec" target="_blank" rel="noopener" class="clink">
-                <span class="dot dot-idle" aria-hidden="true"></span>
-                <span class="truncate">API spec</span>
-                <span class="clink-slug">json</span>
-              </a>
+              <%# Every in_review item in one place, then the items parked waiting on the human %>
+              <% review_count = review_queue_count
+                 appr_count = approvals_count %>
+              <%= nav_row "Review queue", review_path, icon: "pull-request", active: controller_name == "reviews", count: { n: review_count, tone: :pass } %>
+              <%= nav_row "Approvals", approvals_path, icon: "shield", active: controller_name == "approvals", count: { n: appr_count, tone: :amber } %>
+              <%= nav_row "All projects", projects_path, icon: "grid", active: controller_name == "projects" && action_name == "index" %>
+              <%= nav_row "API spec", "/api/v1/spec", icon: "braces", target: "_blank", rel: "noopener" %>
             </nav>
 
         <!-- Filter -->
         <div class="px-3 pb-2">
           <label class="relative block">
-            <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[color:var(--color-ink-faint)]" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <%= icon("search", size: 13, class: "absolute left-2.5 top-1/2 -translate-y-1/2 text-[color:var(--color-ink-faint)]") %>
             <input
               type="text"
               placeholder="Filter projects"
+              aria-label="Filter projects"
               data-client-filter-target="input"
               data-action="input->client-filter#filter keydown->client-filter#clear"
-              class="w-full pl-7 pr-10 py-1.5 text-sm bg-[color:var(--color-paper-raised)] hair-all rounded-md text-[color:var(--color-ink)] placeholder-[color:var(--color-ink-faint)] focus:border-[color:var(--color-amber-ink)] outline-none"
+              class="w-full pl-8 pr-14 py-1.5 text-sm"
             />
-            <span class="absolute right-2 top-1/2 -translate-y-1/2 kbd">⌘K</span>
+            <span class="absolute right-2 top-1/2 -translate-y-1/2 kbd" data-client-filter-target="hint" aria-hidden="true">⌘K</span>
           </label>
         </div>
 
@@ -280,6 +192,8 @@
             %>
               <%= link_to board_path(project),
                     class: "clink #{active ? 'clink-active' : ''}",
+                    "aria-current": (active ? "true" : nil),
+                    title: project.slug,
                     data: {
                       client_filter_target: "row",
                       hay: "#{project.name} #{project.slug} #{cat}"
@@ -287,11 +201,7 @@
                 <span class="dot <%= dot_cls %>" role="img" aria-label="Health: <%= health_label %>" title="Health: <%= health_label %>"></span>
                 <span class="truncate"><%= project.name %></span>
                 <% if health[:total_gaps].positive? %>
-                  <span class="ml-auto text-[10.5px] tabular font-mono <%= health[:critical_gaps].positive? ? 'text-[color:var(--color-fail-ink)]' : 'text-[color:var(--color-ink-faint)]' %>">
-                    <%= health[:total_gaps] %>
-                  </span>
-                <% else %>
-                  <span class="clink-slug truncate max-w-[90px]"><%= project.slug %></span>
+                  <span class="clink-n <%= health[:critical_gaps].positive? ? 'text-[color:var(--color-fail-ink)]' : 'text-[color:var(--color-ink-faint)]' %>" title="<%= pluralize(health[:total_gaps], "open gap") %>"><%= health[:total_gaps] %></span>
                 <% end %>
               <% end %>
             <% end %>
@@ -305,36 +215,32 @@
         </div>
 
         <!-- Footer -->
-        <div class="hair-t px-3 py-3 space-y-1 shrink-0">
-          <div class="flex items-center justify-between px-[10px] pt-2 text-[10.5px] text-[color:var(--color-ink-faint)]">
-            <span class="font-mono">localhost:1200</span>
-            <span class="pill pill-quiet">local</span>
-          </div>
+        <div class="hair-t px-3 py-3 shrink-0">
           <%= render "layouts/theme_toggle" %>
         </div>
       </aside>
 
       <!-- ========== Main pane ========== -->
-      <main class="flex-1 min-w-0" <%= tag.attributes(style: "--page-bg:#{content_for(:page_bg)};") if content_for?(:page_bg) %>>
-        <% if notice.present? || alert.present? %>
-          <div class="px-10 pt-6 -mb-2">
-            <% if notice.present? %>
-              <div class="paper flex items-center gap-3 px-4 py-2.5 text-sm">
-                <span class="dot dot-pass" aria-hidden="true"></span><span><%= notice %></span>
-              </div>
-            <% end %>
-            <% if alert.present? %>
-              <div class="paper flex items-center gap-3 px-4 py-2.5 text-sm mt-2">
-                <span class="dot dot-fail" aria-hidden="true"></span><span><%= alert %></span>
-              </div>
-            <% end %>
+      <div class="flex-1 min-w-0 flex flex-col" data-sidebar-target="pane">
+        <header class="sb-topbar">
+          <button type="button" class="sb-toggle" data-sidebar-target="menu" data-action="sidebar#openDrawer"
+                  aria-controls="app-sidebar" aria-expanded="false" aria-label="Open menu"><%= icon("menu", size: 20) %></button>
+          <%= link_to root_path, class: "flex items-center gap-2 px-1 h-11 font-display text-[17px] font-semibold tracking-tight text-[color:var(--color-ink)]" do %>
+            <%= render "layouts/brand_mark", id: "mj-top", size: 24 %> myjira
+          <% end %>
+          <%= link_to search_path, class: "sb-toggle ml-auto", "aria-label": "Search everything" do %><%= icon("search", size: 19) %><% end %>
+          <%= link_to inbox_path, class: "sb-toggle", "aria-label": "Inbox: #{waiting['total'].positive? ? "#{waiting['total']} waiting on you" : "nothing waiting"}" do %>
+            <%= icon("inbox", size: 19) %>
+            <% if waiting["total"].positive? %><span class="sb-topbar-n" <%= tag.attributes("data-late": true) if waiting["overdue"].positive? %> aria-hidden="true"><%= waiting["total"] > 99 ? "99+" : waiting["total"] %></span><% end %>
+          <% end %>
+        </header>
+        <main id="main" tabindex="-1" class="flex-1 min-w-0" <%= tag.attributes(style: "--page-bg:#{content_for(:page_bg)};") if content_for?(:page_bg) %>>
+          <div class="<%= content_for?(:full_bleed) ? '' : 'px-4 py-5 sm:px-6 lg:px-10 lg:py-8' %>">
+            <%= yield %>
           </div>
-        <% end %>
-
-        <div class="<%= content_for?(:full_bleed) ? '' : 'px-10 py-8' %>">
-          <%= yield %>
-        </div>
-      </main>
+        </main>
+      </div>
+      <%= render "layouts/flash" %>
     </div>
   </body>
 </html>

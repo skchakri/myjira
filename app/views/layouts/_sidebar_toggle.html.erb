@@ -1,6 +1,9 @@
+<%# Collapses the sidebar to its rail on a wide screen; closes the drawer on a narrow one.
+    sidebar_controller keeps the label and aria-expanded right for whichever applies. %>
 <button type="button" class="sb-toggle shrink-0" data-sidebar-target="toggle" data-action="sidebar#toggle"
         aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse sidebar ([)" title="Collapse sidebar ([)">
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+  <svg class="sb-toggle-panel" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
     <rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>
   </svg>
+  <%= icon("x", size: 20, class: "sb-toggle-x") %>
 </button>

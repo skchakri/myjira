@@ -1,0 +1,32 @@
+<%# The buttons that move a board item on: pick it up, or merge / reject its PR.
+    Shared by the table row and the kanban card. locals: item %>
+<% if item.actionable? %>
+  <% step = Board::Pipeline.next_step_for(item) %>
+  <%= button_to icon("play", size: 14), board_item_pick_up_path(item.project, item), method: :post,
+        class: "btn btn-secondary btn-sm btn-icon", title: "Pick up: run the #{step} agent",
+        "aria-label": "Pick up #{item.title}: run the #{step} agent" %>
+<% elsif item.reviewable? %>
+  <% if item.resolving_conflicts? %>
+    <span class="text-[color:var(--color-amber-ink)] animate-pulse" title="Resolving conflicts: an agent is merging main and re-merging the PR">
+      <%= icon("refresh", size: 15, label: "Resolving conflicts") %>
+    </span>
+  <% elsif item.conflicting? %>
+    <%= button_to icon("alert", size: 14), board_item_resolve_conflicts_path(item.project, item), method: :post,
+          form: { data: { turbo_confirm: "Resolve conflicts and merge PR ##{item.pr_number}? An agent will merge main, resolve conflicts, lint and test, then squash-merge.", confirm_label: "Resolve & merge" } },
+          class: "btn btn-secondary btn-sm btn-icon !text-[color:var(--color-amber-ink)]", title: "PR conflicts with main: resolve and merge",
+          "aria-label": "PR ##{item.pr_number} conflicts with main: resolve and merge" %>
+  <% elsif item.merge_requested? %>
+    <span class="text-[color:var(--color-amber-ink)] animate-pulse" title="Merging on GitHub. Moves to Done when confirmed">
+      <%= icon("clock", size: 15, label: "Merging") %>
+    </span>
+  <% else %>
+    <%= button_to icon("check", size: 14), board_item_merge_path(item.project, item), method: :post,
+          form: { data: { turbo_confirm: "Approve and merge PR ##{item.pr_number}? It will merge on GitHub and move to Done.", confirm_label: "Approve & merge" } },
+          class: "btn btn-secondary btn-sm btn-icon !text-[color:var(--color-pass-ink)]", title: "Approve and merge the PR",
+          "aria-label": "Approve and merge PR ##{item.pr_number}" %>
+    <%= button_to icon("x", size: 14), board_item_reject_path(item.project, item), method: :post,
+          form: { data: { turbo_confirm: "Reject PR ##{item.pr_number}? It moves to Failed. The PR stays open on GitHub.", confirm_label: "Reject PR", confirm_tone: "danger" } },
+          class: "btn btn-secondary btn-sm btn-icon !text-[color:var(--color-fail-ink)]", title: "Reject the PR",
+          "aria-label": "Reject PR ##{item.pr_number}" %>
+  <% end %>
+<% end %>

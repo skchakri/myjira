@@ -19,7 +19,7 @@
       <input type="checkbox" name="yours" value="1"> This is an errand for me
     </label>
     <div class="flex flex-wrap items-center gap-2 mt-2">
-      <button type="button" class="wq-mic" aria-label="Dictate" data-action="work-queue#dictate">mic</button>
+      <button type="button" class="wq-mic" aria-label="Dictate" title="Dictate" data-action="work-queue#dictate"><%= icon("mic", size: 14) %></button>
       <button type="button" class="wq-btn wq-btn-ghost" data-action="work-queue#pickFiles">Files</button>
       <button type="submit" class="wq-btn wq-btn-ghost">Add</button>
       <button type="submit" name="start" value="1" class="wq-btn wq-btn-primary">Add &amp; run</button>

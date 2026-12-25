@@ -4,7 +4,7 @@
 <% data = Array(local_assigns[:data]).map(&:to_i) %>
 <% peak = [data.max.to_i, 1].max %>
 <div class="inline-flex items-end gap-px h-4 align-middle"
-     title="launches/day · last 7 days: <%= data.join(' ') %>">
+     role="img" aria-label="Launches per day, last 7 days: <%= data.join(", ") %>" title="Launches per day, last 7 days: <%= data.join(" ") %>">
   <% data.each do |n| %>
     <span class="w-1 rounded-[1px] <%= n.zero? ? 'bg-[color:var(--color-ink-faint)] opacity-30' : 'bg-[color:var(--color-amber-ink)]' %>"
           style="height: <%= n.zero? ? 2 : 3 + (13.0 * n / peak).round %>px"></span>

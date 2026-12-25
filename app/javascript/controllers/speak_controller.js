@@ -48,7 +48,7 @@ export default class extends Controller {
     }
   }
 
-  // On-demand replay from the "🔊 Play" button.
+  // On-demand replay from the Play button.
   play() {
     this.speak(this.currentText())
   }
@@ -77,6 +77,5 @@ export default class extends Controller {
   showStop(on) {
     if (!this.hasStopTarget) return
     this.stopTarget.classList.toggle("hidden", !on)
-    this.stopTarget.classList.toggle("inline-flex", on)
   }
 }

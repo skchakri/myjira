@@ -1,0 +1,8 @@
+<%# What stopped the form from saving, above its fields. shared/_field repeats each message beside its
+    field and focuses the first one. locals: record %>
+<% if record.errors.any? %>
+  <div class="rounded-md border border-[color:var(--color-fail-ink)] bg-[color:var(--color-fail-wash)] p-3 text-sm text-[color:var(--color-fail-ink)]" role="alert">
+    <p class="flex items-center gap-1.5 font-semibold"><%= icon_text("alert-circle", "Not saved. #{pluralize(record.errors.count, "thing")} to fix:") %></p>
+    <ul class="ml-6 mt-1 list-disc"><% record.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
+  </div>
+<% end %>

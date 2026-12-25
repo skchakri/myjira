@@ -8,10 +8,10 @@
      data-work-queue-errands-url-value="<%= work_queue_errands_path %>">
   <header class="wq-top">
     <div class="flex items-center gap-3 min-w-0">
-      <h1 class="text-[15px] font-semibold tracking-tight">Work Queue</h1>
+      <h1 class="page-title">Work Queue</h1>
       <span class="wq-live" title="Push updates over Action Cable"><span class="wq-live-dot"></span>live</span>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <button type="button" class="wq-btn wq-btn-ghost hidden" data-work-queue-target="groupBtn" data-action="work-queue#group">
         Group / merge <span data-work-queue-target="groupCount"></span>
       </button>
@@ -26,7 +26,7 @@
       <%= link_to "Releases", work_queue_releases_path, class: "wq-btn wq-btn-ghost" %>
       <%= link_to "Costs", work_queue_costs_path, class: "wq-btn wq-btn-ghost" %>
       <%= link_to "Routing", work_queue_settings_path, class: "wq-btn wq-btn-ghost" %>
-      <button type="button" class="wq-btn wq-btn-ghost" data-action="work-queue#toggleHelp" aria-label="Keyboard shortcuts">?</button>
+      <button type="button" class="wq-btn wq-btn-ghost" data-action="work-queue#toggleHelp" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><%= icon("help", size: 15) %></button>
     </div>
   </header>
 
@@ -72,11 +72,11 @@
     <%= turbo_frame_tag "wq_detail", class: "wq-detail", src: (work_queue_item_detail_path(@item.key) if @item),
                                      data: { work_queue_target: "frame", action: "turbo:before-fetch-request->work-queue#frameLoading" } do %>
       <% if @item %>
-        <div class="wq-placeholder"><p class="text-[13px]">Loading task <%= @item.n %>…</p></div>
+        <div class="wq-placeholder wq-opening" role="status"><p class="text-[13px]">Loading task <%= @item.n %>…</p></div>
       <% else %>
-        <div class="wq-placeholder">
+        <div class="wq-placeholder wq-idle">
           <p class="text-[13px]">Pick a task to see what is happening and what it needs from you.</p>
-          <p class="text-[12px] mt-1 opacity-70">Press <kbd>j</kbd> / <kbd>k</kbd> then <kbd>Enter</kbd>.</p>
+          <p class="text-[12px] mt-1">Press <kbd>j</kbd> / <kbd>k</kbd> then <kbd>Enter</kbd>.</p>
         </div>
       <% end %>
     <% end %>
@@ -96,7 +96,7 @@
         <input type="checkbox" name="yours" value="1"> This is an errand for me
       </label>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="wq-mic" aria-label="Dictate" data-action="work-queue#dictate">mic</button>
+        <button type="button" class="wq-mic" aria-label="Dictate" title="Dictate" data-action="work-queue#dictate"><%= icon("mic", size: 14) %></button>
         <button type="button" class="wq-btn wq-btn-ghost" data-action="work-queue#pickFiles">Files</button>
         <button type="submit" class="wq-btn wq-btn-ghost">Add</button>
         <button type="submit" name="start" value="1" class="wq-btn wq-btn-primary">Add &amp; run</button>
@@ -110,5 +110,5 @@
     <button type="button" class="wq-btn wq-btn-primary" data-action="work-queue#confirmMerge">Merge</button>
     <button type="button" class="wq-btn wq-btn-ghost" data-action="work-queue#cancelMerge">Cancel</button>
   </div>
-  <div id="wq_toasts" class="wq-toasts" aria-live="polite"></div>
+  <% content_for :live_toasts do %><div id="wq_toasts" class="wq-toasts" aria-live="polite"></div><% end %>
 </div>

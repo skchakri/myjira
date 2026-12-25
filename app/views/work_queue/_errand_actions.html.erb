@@ -23,7 +23,7 @@
         </div>
         <%= form_with url: url, data: done.call("Snoozed"), class: "flex flex-wrap items-center gap-2 mt-2" do %>
           <%= hidden_field_tag :op, "snooze", id: nil %>
-          <%= date_field_tag :date, nil, min: Time.zone.tomorrow.iso8601, required: true, class: "wq-input wq-input-sm", "aria-label": "Snooze until this day", id: nil %>
+          <%= date_field_tag :date, nil, min: (CalendarJob.today + 1).iso8601, required: true, class: "wq-input wq-input-sm", "aria-label": "Snooze until this day", id: nil %>
           <button class="wq-btn">Until this day</button>
         <% end %>
       </div>

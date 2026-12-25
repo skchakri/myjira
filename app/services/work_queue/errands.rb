@@ -30,15 +30,16 @@ module WorkQueue
     def dismiss_hint(item) = RunState.set(item.key, HINT_OFF => "1")
 
     # When a snooze ends: "1d", "3d", "monday", or a date ("2026-11-30"). Always 08:00, so a
-    # snoozed errand is back for the morning. nil when the value is not understood or is past.
+    # snoozed errand is back for the person's morning. nil when the value is not understood or is past.
     def snooze_until(value, now: Time.current)
+      now = now.in_time_zone(CalendarJob.display_zone)
       day = case value.to_s
       when "1d" then now.to_date + 1
       when "3d" then now.to_date + 3
       when "monday" then now.to_date.next_occurring(:monday)
       else Date.iso8601(value.to_s)
       end
-      at = day.in_time_zone.change(hour: 8)
+      at = day.in_time_zone(now.time_zone).change(hour: 8)
       at if at > now
     rescue ArgumentError
       nil

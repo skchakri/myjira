@@ -4,44 +4,35 @@
     removes file an McpInstall the host daemon runs with `claude mcp add/remove`.
       collapsed=false → an always-open card with the full "Add MCP server" gallery
                         (the focused project page).
-      collapsed=true  → a discreet "⛓ mcp N" disclosure (the grouped hub); the
-                        "+ add" there links to the focused page rather than
+      collapsed=true  → a discreet "MCP servers N" disclosure (the grouped hub);
+                        "Add" there links to the focused page rather than
                         embedding the whole gallery per folder. %>
 <% servers   = local_assigns.fetch(:servers) { project.available_mcp_servers.to_a } %>
 <% collapsed = local_assigns.fetch(:collapsed, false) %>
 
 <% if collapsed %>
-  <details class="mb-2.5 -mt-0.5 group/mcp">
-    <summary class="inline-flex items-center gap-1.5 cursor-pointer list-none
-                    text-[10px] uppercase tracking-wide text-[color:var(--color-ink-faint)]
-                    hover:text-[color:var(--color-ink)]">
-      <span class="font-mono text-[11px] text-[color:var(--color-amber-ink)]">⛓</span> mcp
-      <span class="tabular"><%= servers.size %></span>
-      <span class="group-open/mcp:hidden">— click to manage</span>
-    </summary>
+  <details>
+    <summary class="inline-flex min-h-6 cursor-pointer items-center gap-1.5 text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"><%= icon("chevron-right", size: 12, class: "fold-car") %><%= icon("plug", size: 13) %> MCP servers <span class="tabular text-[color:var(--color-ink-faint)]"><%= servers.size %></span></summary>
     <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
       <%# Pills inline: the count above already loads available_mcp_servers, so a
           lazy turbo frame saved no query and (being display:contents → 0×0 box)
           never tripped its IntersectionObserver. The hub can't add/remove here —
-          "＋ add" links to the focused page — so no auto-reload is needed. %>
+          "Add" links to the focused page — so no auto-reload is needed. %>
       <% if servers.empty? %>
-        <span class="text-[11px] text-[color:var(--color-ink-faint)]">None yet —</span>
+        <span class="text-xs text-[color:var(--color-ink-faint)]">None yet.</span>
       <% end %>
       <% servers.each do |server| %>
         <%= render "mcp_servers/server", server: server, project: project %>
       <% end %>
-      <%= link_to project_conversations_path(project),
-            class: "shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-md text-[12px] font-semibold
-                    hair-all bg-[color:var(--color-paper-raised)] text-[color:var(--color-amber-ink)]
-                    hover:border-[color:var(--color-amber-ink)]" do %>＋ add<% end %>
+      <%= link_to icon_text("plus", "Add", size: 13), project_conversations_path(project), class: "btn btn-quiet btn-sm", "aria-label": "Add an MCP server to #{project.name}" %>
     </div>
   </details>
 <% else %>
   <section class="paper rounded-lg p-3 mb-4">
-    <div class="flex items-center gap-2 mb-2.5">
-      <span class="eyebrow">MCP servers</span>
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2.5">
+      <h2 class="eyebrow">MCP servers</h2>
       <span class="text-[11px] text-[color:var(--color-ink-faint)] tabular"><%= servers.size %></span>
-      <span class="ml-auto text-[10.5px] text-[color:var(--color-ink-faint)]">give Claude new tools &amp; data sources · configured via the host daemon</span>
+      <span class="ml-auto text-[11px] text-[color:var(--color-ink-faint)]">Tools and data sources Claude can use here</span>
     </div>
     <div class="flex flex-wrap items-center gap-1.5">
       <%# Auto-reloading frame: an install/remove appears here within a few seconds

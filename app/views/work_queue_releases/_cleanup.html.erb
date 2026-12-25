@@ -15,7 +15,7 @@
                 <td><%= WorkQueue::Store.label(entry.item.slug) if i.zero? %></td>
                 <td><span class="wq-pill wq-pill-bad"><%= line.label %></span> <span class="wq-mono"><%= line.target %></span></td>
                 <td><%= line.reason %><% if line.detail.present? %> <span class="wq-hint">(<%= line.detail %>)</span><% end %></td>
-                <td class="wq-mono" title="<%= entry.task.at&.strftime('%Y-%m-%d %H:%M %Z') %>"><%= entry.task.at ? "#{time_ago_in_words(entry.task.at)} ago" : "" %></td>
+                <td class="wq-mono" title="<%= format_time(entry.task.at) %>"><%= entry.task.at ? "#{time_ago_in_words(entry.task.at)} ago" : "" %></td>
               </tr>
             <% end %>
           <% end %>

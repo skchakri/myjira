@@ -6,10 +6,10 @@
     </span>
   <% elsif task.waiting_on_browser? %>
     <span class="inline-flex items-center gap-1.5 text-xs text-[color:var(--color-amber-ink)]">
-      <span class="dot dot-idle"></span> waiting on Claude-in-Chrome
+      <span class="dot dot-idle"></span> waiting on Claude in Chrome
     </span>
   <% end %>
-  <span class="text-xs text-[color:var(--color-ink-soft)]"><%= task.browser_messages.size %> messages</span>
+  <span class="text-xs text-[color:var(--color-ink-soft)]"><%= pluralize(task.browser_messages.size, "message") %></span>
   <% if task.initiated_by.present? %>
     <span class="text-xs font-mono text-[color:var(--color-ink-soft)]">by <%= task.initiated_by %></span>
   <% end %>

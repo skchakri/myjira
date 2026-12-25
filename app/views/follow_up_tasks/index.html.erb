@@ -1,23 +1,27 @@
-<% content_for :title, "Follow-ups — #{@project.name}" %>
-<h1 class="text-xl font-semibold text-[color:var(--color-ink)] mb-4">Follow-ups & gaps — <%= @project.name %></h1>
+<% content_for :title, "#{@project.name} · Follow-ups" %>
+<%= project_header @project, :follow_ups, sub: "Gaps, bugs and ideas logged against this project's tasks and test runs." %>
+
 <%= card do %>
   <% if @follow_ups.empty? %>
-    <p class="text-sm text-[color:var(--color-ink-faint)]">No follow-ups logged.</p>
+    <%= empty_state "No follow-ups logged", "Open a task and choose Follow-up to log a gap you noticed but aren't fixing right now.", icon: "flag" %>
   <% else %>
-    <ul class="divide-y divide-[color:var(--color-hair)]">
+    <ul class="divide-y divide-[color:var(--color-hair)] -my-2">
       <% @follow_ups.each do |f| %>
-        <li class="py-3 flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <%= severity_pill(f.severity) %>
-              <span class="text-sm font-medium text-[color:var(--color-ink)]"><%= f.title %></span>
+        <li class="tap-row py-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div class="min-w-0 flex-1 basis-64">
+            <%= link_to f.title, edit_project_follow_up_task_path(@project, f), class: "tap-link text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-amber-ink)]" %>
+            <% if f.description.present? %><p class="mt-1 line-clamp-3 text-[13px] text-[color:var(--color-ink-soft)]"><%= preview(f.description, length: 400) %></p><% end %>
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[color:var(--color-ink-faint)]">
+              <%= severity_pill(f.severity) %> <%= status_pill(f.status) %>
+              <span><%= f.kind %></span>
+              <span title="<%= format_time(f.created_at) %>"><%= ago(f.created_at) %></span>
             </div>
-            <% if f.description.present? %><p class="text-xs text-[color:var(--color-ink-faint)] mt-1"><%= f.description %></p><% end %>
-            <div class="text-xs text-[color:var(--color-ink-faint)] mt-1"><%= f.kind %> · <%= status_pill(f.status) %> · <%= time_ago_in_words(f.created_at) %> ago</div>
           </div>
-          <div class="flex gap-2">
-            <%= link_to "Edit", edit_project_follow_up_task_path(@project, f), class: "text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]" %>
-            <%= button_to "Delete", project_follow_up_task_path(@project, f), method: :delete, form: { data: { turbo_confirm: "Delete?" } }, class: "text-xs text-[color:var(--color-fail-ink)] hover:text-[color:var(--color-fail-ink)] bg-transparent" %>
+          <div class="flex items-center gap-1">
+            <%= link_to "Edit", edit_project_follow_up_task_path(@project, f), class: "btn btn-quiet btn-sm", "aria-label": "Edit #{f.title}" %>
+            <%= button_to icon("trash", size: 14), project_follow_up_task_path(@project, f), method: :delete,
+                  form: { data: { turbo_confirm: "Delete “#{f.title}”? This can't be undone.", confirm_label: "Delete follow-up" } },
+                  class: "btn btn-quiet btn-sm btn-icon hover:!text-[color:var(--color-fail-ink)]", title: "Delete", "aria-label": "Delete #{f.title}" %>
           </div>
         </li>
       <% end %>

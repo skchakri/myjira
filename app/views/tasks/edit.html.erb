@@ -1,3 +1,3 @@
 <% content_for :title, "Edit task" %>
-<h1 class="text-xl font-semibold text-[color:var(--color-ink)] mb-4">Edit task</h1>
+<%= page_header "Edit task", crumbs: project_crumbs(@project, ["Tasks", project_path(@project)], [@task.title.truncate(40), project_task_path(@project, @task)], "edit") %>
 <%= render "form", task: @task %>

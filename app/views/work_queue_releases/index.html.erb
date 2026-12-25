@@ -2,16 +2,8 @@
 <% repos = @releases.repos %>
 <% busy = repos.any? { |r| r.state == "deploying" } %>
 <div class="wq-releases">
-  <header class="flex flex-wrap items-baseline gap-3">
-    <h1 class="text-xl font-semibold">Releases</h1>
-    <%= link_to "Back to queue", work_queue_path, class: "wq-link" %>
-    <% if @slug %>
-      <span class="wq-hint">Showing <%= WorkQueue::Store.label(@slug) %> only.</span>
-      <%= link_to "All projects", work_queue_releases_path, class: "wq-link" %>
-    <% end %>
-  </header>
-  <p class="wq-hint mt-1">Tasks whose pull request is merged but that no successful Deploy run includes yet, grouped by the GitHub repo they live in.
-    One Deploy ships everything merged to <code>main</code> in that repo.</p>
+  <%= page_header "Releases", crumbs: [["Work Queue", work_queue_path], "releases"],
+        sub: safe_join(["Merged tasks that no successful Deploy run includes yet, grouped by GitHub repo. One Deploy ships everything merged to ", tag.code("main"), " in that repo."]) %>
 
   <%= form_with url: work_queue_releases_path, method: :get, class: "wq-rel-filter", data: { controller: "auto-submit", turbo: false } do %>
     <label class="wq-hint" for="wq_rel_slug">Project</label>

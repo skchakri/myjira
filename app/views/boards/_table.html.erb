@@ -1,6 +1,6 @@
 <% if groups.empty? %>
-  <div class="paper p-10 text-center text-sm text-[color:var(--color-ink-faint)]">
-    No items yet. Add one above, or let the review agent populate the backlog.
+  <div class="paper">
+    <%= empty_state "No items on this board yet", "Add one above, or let the review agent fill the backlog.", icon: "board" %>
   </div>
 <% else %>
   <div class="space-y-3">

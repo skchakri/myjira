@@ -55,8 +55,8 @@ module WorkQueue
       def yours? = kind == "yours"
       def errand? = yours? && open?
       def snoozed? = errand? && snoozed_until.present? && snoozed_until > Time.current
-      def overdue? = errand? && due.present? && due < Time.zone.today
-      def due_today? = errand? && due.present? && due == Time.zone.today
+      def overdue? = errand? && due.present? && due < CalendarJob.today
+      def due_today? = errand? && due.present? && due == CalendarJob.today
       def due_now? = overdue? || due_today?
       def ready_to_bundle? = ready_to_bundle == true
       # Bundle record set by WorkQueue::Bundler: {"root", "branch", "pr"} or {"root", "failed"}.

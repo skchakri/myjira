@@ -1,11 +1,12 @@
-<% content_for :title, @environment.name %>
-<%= card title: @environment.name do %>
-  <p class="text-sm text-[color:var(--color-ink-soft)]"><span class="font-medium">Base URL:</span> <span class="font-mono"><%= @environment.base_url %></span></p>
+<% content_for :title, "#{@environment.name} · #{@project.name}" %>
+<%= page_header @environment.name, crumbs: project_crumbs(@project, "environment") do %>
+  <%= button_to "Delete", project_environment_path(@project, @environment), method: :delete, class: "btn btn-danger",
+        form: { data: { turbo_confirm: "Delete the #{@environment.name} environment? This can't be undone.", confirm_label: "Delete environment" } } %>
+  <%= link_to icon_text("pencil", "Edit"), edit_project_environment_path(@project, @environment), class: "btn btn-primary" %>
+<% end %>
+<%= card do %>
+  <p class="text-sm text-[color:var(--color-ink-soft)]"><span class="font-medium">Base URL:</span> <span class="font-mono break-all"><%= @environment.base_url.presence || "not set" %></span></p>
   <% if @environment.notes.present? %>
     <pre class="mt-3 text-sm text-[color:var(--color-ink-soft)] whitespace-pre-wrap"><%= @environment.notes %></pre>
   <% end %>
-  <div class="mt-3 flex gap-2">
-    <%= link_to "Edit", edit_project_environment_path(@project, @environment), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]" %>
-    <%= button_to "Delete", project_environment_path(@project, @environment), method: :delete, form: { data: { turbo_confirm: "Delete environment?" } }, class: "text-sm text-[color:var(--color-fail-ink)] hover:text-[color:var(--color-fail-ink)] bg-transparent" %>
-  </div>
 <% end %>

@@ -1,3 +1,3 @@
 <% content_for :title, "New test case" %>
-<h1 class="text-xl font-semibold text-[color:var(--color-ink)] mb-4">New test case in "<%= @plan.title %>"</h1>
+<%= page_header "New test case", crumbs: project_crumbs(@project, ["Test plans", project_test_plans_path(@project)], [@plan.title.truncate(40), project_test_plan_path(@project, @plan)], "new") %>
 <%= render "form", test_case: @case %>

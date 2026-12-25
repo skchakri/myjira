@@ -47,8 +47,8 @@ Rails.application.routes.draw do
       resources :follow_up_tasks, only: [:new, :create], controller: "follow_up_tasks", as: :follow_ups
     end
     resources :test_plans do
-      resources :test_cases, except: [:index]
-      resources :test_runs, only: [:new, :create, :show, :index]
+      resources :test_cases, except: [:index, :show]
+      resources :test_runs, only: [:new, :create, :show]
     end
     resources :follow_up_tasks, only: [:index, :edit, :update, :destroy]
     resources :browser_tasks, only: [:index, :new, :create]

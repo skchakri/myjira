@@ -1,44 +1,34 @@
+<% r = project.rollup
+   attention = project.needs_attention? %>
 <div id="project_card_<%= project.id %>"
-     class="group relative rounded-xl border bg-[color:var(--color-paper-raised)] p-4 shadow-sm hover:shadow-md transition <%= project.needs_attention? ? 'border-[color:var(--color-amber-ink)] ring-1 ring-[color:var(--color-amber-ink)] animate-pulse' : 'border-[color:var(--color-hair)]' %> <%= 'opacity-75' if project.archived? %>">
-  <%# Stretched click target — the whole card opens the project. %>
-  <%= link_to project, class: "absolute inset-0 rounded-xl", aria: { label: project.name } do %><% end %>
+     class="group relative rounded-xl border bg-[color:var(--color-paper-raised)] p-4 transition hover:shadow-md <%= attention ? "border-[color:var(--color-amber-ink)] ring-1 ring-[color:var(--color-amber-ink)]" : "border-[color:var(--color-hair)] hover:border-[color:var(--color-field)]" %>">
+  <%# Stretched click target: the whole card opens the project. %>
+  <%= link_to "", project, class: "absolute inset-0 rounded-xl", "aria-label": project.name %>
 
-  <div class="flex items-center justify-between gap-2">
-    <h3 class="font-semibold text-[color:var(--color-ink)] group-hover:text-[color:var(--color-ink-soft)] truncate"><%= project.name %></h3>
-    <span class="text-xs font-mono text-[color:var(--color-ink-faint)] shrink-0 <%= "group-hover:opacity-0 transition-opacity" unless project.archived? %>"><%= project.slug %></span>
+  <div class="flex items-center gap-2">
+    <h3 class="min-w-0 flex-1 truncate font-semibold text-[color:var(--color-ink)] group-hover:text-[color:var(--color-amber-ink)]"><%= project.name %></h3>
+    <span class="max-w-[45%] truncate font-mono text-xs text-[color:var(--color-ink-faint)]"><%= project.slug %></span>
+    <%# Sits above the stretched link. Always visible: a control that only appears on hover doesn't exist on a phone. %>
+    <% verb = project.archived? ? "Unarchive" : "Archive" %>
+    <%= button_to icon(project.archived? ? "undo" : "archive", size: 14),
+          (project.archived? ? unarchive_project_path(project) : archive_project_path(project)), method: :patch,
+          form_class: "relative z-10 -my-1 -mr-1 shrink-0", class: "btn btn-quiet btn-sm btn-icon !text-[color:var(--color-ink-faint)] hover:!text-[color:var(--color-ink)]",
+          title: "#{verb} #{project.name}", "aria-label": "#{verb} #{project.name}" %>
   </div>
 
-  <% if project.needs_attention? %>
-    <div class="mt-1 inline-flex items-center gap-1 rounded-full bg-[color:var(--color-amber-wash)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--color-amber-ink)] relative z-10">
-      Needs you · <%= project.attention_count %>
-    </div>
+  <% if attention %>
+    <span class="mt-1 pill pill-accent">Needs you · <%= project.attention_count %></span>
   <% end %>
 
-  <p class="mt-2 text-sm text-[color:var(--color-ink-soft)] line-clamp-2"><%= project.description.presence || "No description." %></p>
-  <% r = project.rollup %>
-  <div class="mt-4 grid grid-cols-4 gap-2 text-center">
-    <div><div class="text-lg font-semibold text-[color:var(--color-ink)]"><%= r[:tasks] %></div><div class="text-[11px] uppercase tracking-wide text-[color:var(--color-ink-faint)]">tasks</div></div>
-    <div><div class="text-lg font-semibold text-[color:var(--color-amber-ink)]"><%= r[:open_tasks] %></div><div class="text-[11px] uppercase tracking-wide text-[color:var(--color-ink-faint)]">open</div></div>
-    <div><div class="text-lg font-semibold text-[color:var(--color-ink)]"><%= r[:test_plans] %></div><div class="text-[11px] uppercase tracking-wide text-[color:var(--color-ink-faint)]">plans</div></div>
-    <div><div class="text-lg font-semibold text-[color:var(--color-fail-ink)]"><%= r[:open_follow_ups] %></div><div class="text-[11px] uppercase tracking-wide text-[color:var(--color-ink-faint)]">gaps</div></div>
-  </div>
+  <p class="mt-2 line-clamp-2 min-h-[2.5rem] text-sm text-[color:var(--color-ink-soft)]"><%= project.description.presence || "No description." %></p>
 
-  <%# Archive / unarchive control sits above the stretched link. %>
-  <% if project.archived? %>
-    <%= button_to unarchive_project_path(project), method: :patch,
-          form_class: "absolute top-3 right-3 z-10",
-          class: "inline-flex items-center gap-1 rounded-md border border-[color:var(--color-hair)] bg-[color:var(--color-paper-raised)] px-2 py-1 text-[11px] font-medium text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] hover:border-[color:var(--color-hair)] shadow-sm cursor-pointer",
-          title: "Unarchive #{project.name}", aria: { label: "Unarchive #{project.name}" } do %>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-2 4H5z"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M12 19V12"/><path d="m9 15 3-3 3 3"/></svg>
-      Unarchive
+  <%# Only numbers that mean something get a colour: an amber or red zero is a false alarm. %>
+  <dl class="mt-4 grid grid-cols-4 gap-2 text-center">
+    <% [["tasks", r[:tasks]], ["open", r[:open_tasks], :amber], ["plans", r[:test_plans]], ["gaps", r[:open_follow_ups], :fail]].each do |label, n, tone| %>
+      <div class="flex flex-col-reverse">
+        <dt class="text-[11px] uppercase tracking-wide text-[color:var(--color-ink-faint)]"><%= label %></dt>
+        <dd class="tabular text-lg font-semibold <%= n.to_i.zero? ? "text-[color:var(--color-ink-faint)]" : UiHelper::STAT_TONE.fetch(tone, "text-[color:var(--color-ink)]") %>"><%= n %></dd>
+      </div>
     <% end %>
-  <% else %>
-    <%= button_to archive_project_path(project), method: :patch,
-          form_class: "absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity",
-          class: "inline-flex items-center gap-1 rounded-md border border-[color:var(--color-hair)] bg-[color:var(--color-paper-raised)] px-2 py-1 text-[11px] font-medium text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] hover:border-[color:var(--color-hair)] shadow-sm cursor-pointer",
-          title: "Archive #{project.name}", aria: { label: "Archive #{project.name}" } do %>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-2 4H5z"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 14h4"/></svg>
-      Archive
-    <% end %>
-  <% end %>
+  </dl>
 </div>

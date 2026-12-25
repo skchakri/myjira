@@ -55,4 +55,15 @@ class BrowserTasksControllerTest < ActionDispatch::IntegrationTest
     get browser_task_path(@task)
     assert_select "a[href*='general-abc123']", text: /Running in Chrome/
   end
+
+  test "the recap is a card in the page, not a floating panel" do
+    project = Project.create!(name: "Recap", slug: "recap-#{SecureRandom.hex(3)}", repo_path: "/tmp/recap")
+    task = project.browser_tasks.create!(title: "Look it up", instructions: "Open the page.")
+    get browser_task_path(task)
+    assert_response :success
+    assert_select "main section.paper", text: /Plain-English recap/ do
+      assert_select "form[action='#{humanize_browser_task_path(task)}'] button", text: "Humanize"
+      assert_select "#humanize_content_#{task.id}[aria-live='polite']"
+    end
+  end
 end

@@ -1,3 +1,3 @@
 <% content_for :title, "New follow-up" %>
-<h1 class="text-xl font-semibold text-[color:var(--color-ink)] mb-4">New follow-up</h1>
+<%= page_header "New follow-up", crumbs: project_crumbs(@project, ["Follow-ups", project_follow_up_tasks_path(@project)], "new") %>
 <%= render "form", follow_up: @follow_up %>

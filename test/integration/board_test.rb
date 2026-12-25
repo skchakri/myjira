@@ -1,8 +1,11 @@
 require "test_helper"
+require "turbo/broadcastable/test_helper"
 
 # End-to-end board behaviour: rendering, inline edits, drag-reorder, modals,
 # the manual pipeline pick-up, and autopilot controls.
 class BoardTest < ActionDispatch::IntegrationTest
+  include Turbo::Broadcastable::TestHelper
+
   setup do
     @project = Project.create!(name: "Board Test", slug: "board-test-#{SecureRandom.hex(3)}",
                                repo_path: "/tmp/board-test")
@@ -93,7 +96,7 @@ class BoardTest < ActionDispatch::IntegrationTest
 
     # The board row shows an attachment indicator…
     get board_path(@project)
-    assert_select "li[data-id='#{item.id}']", text: /📎/
+    assert_select "li[data-id='#{item.id}'] [title='1 attachment']", text: /1/
     # …and the item page renders the gallery.
     get project_task_path(@project, item)
     assert_match "Attachments", response.body
@@ -142,10 +145,47 @@ class BoardTest < ActionDispatch::IntegrationTest
     assert_match %r{/rails/active_storage/}, att["url"]
   end
 
-  test "update_item changes board_state inline (204 + persisted)" do
-    patch board_item_path(@project, @a), params: { task: { board_state: "hold" } }
-    assert_response :no_content
-    assert_equal "hold", @a.reload.board_state
+  # Turbo ignores a refresh broadcast in the tab that caused it, so the tab that made the
+  # change has to be sent back to its page or it keeps showing the old state.
+  test "update_item changes board_state inline and returns to the page it came from" do
+    [board_path(@project, view: "kanban"), review_path].each_with_index do |page, i|
+      patch board_item_path(@project, @a), params: { task: { board_state: %w[hold pending][i] } },
+            headers: { "Referer" => "http://www.example.com#{page}" }
+      assert_redirected_to page
+      assert_equal %w[hold pending][i], @a.reload.board_state
+    end
+  end
+
+  test "a status change reaches every open board, and so does a delete" do
+    sent = -> { capture_turbo_stream_broadcasts([@project, :board]).size }
+    assert_difference(sent, 1) { @a.update!(board_state: "in_progress") }
+    assert_no_difference(sent) { @a.update!(changelog_summary: "Not shown on a board") }
+    assert_difference(sent, 1) { @a.destroy! }
+  end
+
+  test "dismissing a triage suggestion returns to the board without it" do
+    @a.update!(triage_suggestion: { "priority" => "high" })
+    post board_item_dismiss_triage_path(@project, @a)
+    assert_redirected_to board_path(@project)
+    assert_nil @a.reload.triage_suggestion
+  end
+
+  test "a plan or PR link opened by itself lands on the board with the dialog up, once" do
+    [board_item_plan_path(@project, @b), board_item_pr_path(@project, @b)].each do |link|
+      get link
+      assert_redirected_to board_path(@project)
+      follow_redirect!
+      assert_select "turbo-frame#board_modal[src='#{link}']"
+      get board_path(@project)
+      assert_select "turbo-frame#board_modal:not([src])"
+    end
+  end
+
+  test "forms in the PR dialog reload the page behind it, so the result shows" do
+    @b.update!(board_state: "in_review", pr_url: "https://github.com/x/y/pull/9", pr_number: 9, pr_state: "open")
+    get board_item_pr_path(@project, @b), headers: { "Turbo-Frame" => "board_modal" }
+    assert_select "[role=dialog] form", 2
+    assert_select "[role=dialog] form[data-turbo-frame='_top'][data-turbo-confirm]", 2
   end
 
   test "reorder persists new positions and a moved item's new state" do
@@ -159,11 +199,11 @@ class BoardTest < ActionDispatch::IntegrationTest
   test "plan and pr modals render content" do
     @b.update!(plan: "## Step 1\nDo it", pr_url: "https://github.com/x/y/pull/1",
                pr_number: 1, pr_state: "open", pr_diff: "+ added line")
-    get board_item_plan_path(@project, @b)
+    get board_item_plan_path(@project, @b), headers: { "Turbo-Frame" => "board_modal" }
     assert_response :success
     assert_match "Step 1", response.body
 
-    get board_item_pr_path(@project, @b)
+    get board_item_pr_path(@project, @b), headers: { "Turbo-Frame" => "board_modal" }
     assert_response :success
     assert_match "Open on GitHub", response.body
     assert_match "added line", response.body
@@ -187,7 +227,7 @@ class BoardTest < ActionDispatch::IntegrationTest
 
   test "autopilot controls persist" do
     patch board_autopilot_path(@project), params: { project: { autopilot_enabled: "1", autopilot_daily_cap: "5" } }
-    assert_response :no_content
+    assert_redirected_to board_path(@project)
     @project.reload
     assert @project.autopilot_enabled?
     assert_equal 5, @project.autopilot_daily_cap
@@ -277,7 +317,7 @@ class BoardTest < ActionDispatch::IntegrationTest
   test "pr modal shows approve and reject for an in_review item with a PR" do
     @b.update!(board_state: "in_review", pr_url: "https://github.com/x/y/pull/9",
                pr_number: 9, pr_state: "open", pr_diff: "+ x")
-    get board_item_pr_path(@project, @b)
+    get board_item_pr_path(@project, @b), headers: { "Turbo-Frame" => "board_modal" }
     assert_response :success
     assert_select "form[action=?]", board_item_merge_path(@project, @b)
     assert_select "form[action=?]", board_item_reject_path(@project, @b)
@@ -289,7 +329,7 @@ class BoardTest < ActionDispatch::IntegrationTest
   test "pr modal hides the action bar once a merge is requested" do
     @b.update!(board_state: "in_review", pr_url: "https://github.com/x/y/pull/9",
                pr_number: 9, pr_state: "open", merge_requested_at: Time.current)
-    get board_item_pr_path(@project, @b)
+    get board_item_pr_path(@project, @b), headers: { "Turbo-Frame" => "board_modal" }
     assert_response :success
     assert_select "form[action=?]", board_item_merge_path(@project, @b), count: 0
     assert_match "Merging", response.body

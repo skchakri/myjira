@@ -1,32 +1,18 @@
 <% content_for :title, "Jira connection" %>
-
 <div class="max-w-xl">
-  <div class="eyebrow">Settings</div>
-  <h1 class="font-display text-[32px] leading-tight tracking-tight mt-1 mb-4">Jira connection</h1>
-  <p class="text-sm text-[color:var(--color-ink-soft)] mb-5">
-    Credentials myjira uses to import tickets from Atlassian Jira Cloud. Create an API token at
-    <a href="https://id.atlassian.com/manage-profile/security/api-tokens" class="text-[color:var(--color-amber-ink)] underline" target="_blank" rel="noopener">id.atlassian.com</a>.
-  </p>
+  <%= page_header "Jira connection", sub: "The account myjira uses to import tickets from Jira Cloud." %>
 
   <%= form_with model: @connection, url: jira_connection_path, method: :patch, scope: :jira_connection, class: "paper p-5 space-y-4" do |f| %>
-    <label class="block">
-      <span class="eyebrow block mb-1">Site URL</span>
-      <%= f.url_field :site_url, placeholder: "https://your-site.atlassian.net",
-            class: "w-full hair-all rounded px-3 py-2 text-sm bg-[color:var(--color-paper-raised)] focus:border-[color:var(--color-amber-ink)] outline-none" %>
-    </label>
-    <label class="block">
-      <span class="eyebrow block mb-1">Atlassian email</span>
-      <%= f.email_field :email, placeholder: "you@example.com",
-            class: "w-full hair-all rounded px-3 py-2 text-sm bg-[color:var(--color-paper-raised)] focus:border-[color:var(--color-amber-ink)] outline-none" %>
-    </label>
-    <label class="block">
-      <span class="eyebrow block mb-1">API token</span>
-      <%= f.password_field :api_token, value: "", autocomplete: "off",
-            placeholder: @connection.api_token.present? ? "•••••••• (leave blank to keep)" : "Paste your API token",
-            class: "w-full hair-all rounded px-3 py-2 text-sm bg-[color:var(--color-paper-raised)] focus:border-[color:var(--color-amber-ink)] outline-none" %>
-    </label>
-    <div class="flex justify-end pt-1">
-      <%= f.submit "Save", class: "pill pill-accent cursor-pointer" %>
+    <%= render "shared/field", form: f, attribute: :site_url, label: "Site URL", placeholder: "https://your-site.atlassian.net" %>
+    <%= render "shared/field", form: f, attribute: :email, label: "Atlassian email", type: :email, placeholder: "you@example.com" %>
+    <div>
+      <%= f.label :api_token, "API token", class: "block text-sm font-medium text-[color:var(--color-ink-soft)] mb-1" %>
+      <%= f.password_field :api_token, value: "", autocomplete: "off", "aria-describedby": "jira_token_hint",
+            placeholder: @connection.api_token.present? ? "Saved. Leave blank to keep it." : "Paste your API token", class: "w-full text-sm" %>
+      <p id="jira_token_hint" class="mt-1 text-xs text-[color:var(--color-ink-faint)]">
+        Create one at <a href="https://id.atlassian.com/manage-profile/security/api-tokens" class="ink-link" target="_blank" rel="noopener">id.atlassian.com</a>.
+      </p>
     </div>
+    <%= f.submit "Save", class: "btn btn-primary" %>
   <% end %>
 </div>

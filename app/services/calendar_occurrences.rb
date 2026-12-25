@@ -55,8 +55,7 @@ class CalendarOccurrences
   private
 
   def for_item(item)
-    cron = item.cron.presence && Fugit.parse_cron(item.cron)
-    cron ? from_cron(item, cron) : from_instants(item)
+    item.fugit ? from_cron(item, item.fugit) : from_instants(item)
   end
 
   def build(item, at, per_day: nil)

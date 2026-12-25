@@ -1,0 +1,5 @@
+<%# First line of a search result: the title, then its labels (below it on a phone). %>
+<div class="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-1.5 sm:flex-nowrap">
+  <%= link_to title, path, class: "tap-link min-w-0 max-sm:basis-full text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-amber-ink)] line-clamp-2 sm:line-clamp-1" %>
+  <span class="flex shrink-0 items-center gap-1.5 sm:ml-auto"><%= yield %></span>
+</div>

@@ -23,4 +23,10 @@ export default class extends Controller {
   }
 
   backdrop(e) { if (e.target === e.currentTarget) this.close(e) }
+
+  sent(e) {
+    if (!e.detail.success) return
+    e.target.reset()
+    this.close()
+  }
 }

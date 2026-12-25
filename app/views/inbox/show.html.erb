@@ -4,13 +4,13 @@
 <div class="wq inbox" data-controller="inbox" data-inbox-url-value="<%= inbox_path %>">
   <header class="wq-top">
     <div class="flex items-center gap-3 min-w-0">
-      <h1 class="text-[15px] font-semibold tracking-tight">Inbox</h1>
+      <h1 class="page-title">Inbox</h1>
       <span class="wq-live" title="Updates by itself when a task changes"><span class="wq-live-dot"></span>live</span>
-      <span class="wq-hint">Everything that is waiting on you, oldest first.</span>
+      <span class="wq-hint max-sm:hidden">Everything that is waiting on you, oldest first.</span>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <%= link_to "Work Queue", work_queue_path, class: "wq-btn wq-btn-ghost" %>
-      <button type="button" class="wq-btn wq-btn-ghost" data-action="inbox#toggleHelp" aria-label="Keyboard shortcuts">?</button>
+      <button type="button" class="wq-btn wq-btn-ghost" data-action="inbox#toggleHelp" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><%= icon("help", size: 15) %></button>
     </div>
   </header>
 
@@ -75,5 +75,5 @@
     <% end %>
   <% end %>
 
-  <div id="wq_toasts" class="wq-toasts" aria-live="polite"></div>
+  <% content_for :live_toasts do %><div id="wq_toasts" class="wq-toasts" aria-live="polite"></div><% end %>
 </div>

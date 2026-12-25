@@ -59,7 +59,7 @@ module WorkQueueHelper
     words = flow.waiting_words or return
     since = flow.waiting_since
     tag.span("#{prefix}#{words}", class: ["wq-wait", ("wq-wait-#{flow.waiting_level}" if flow.waiting_level)],
-                                  title: "#{flow.item.errand? ? 'Yours' : 'Waiting on you'} since #{since.strftime('%b %-d %H:%M')}")
+                                  title: "#{flow.item.errand? ? 'Yours' : 'Waiting on you'} since #{local_time(since).strftime('%b %-d %H:%M')}")
   end
 
   # A finished parent with child steps still going must not read as plain "Live".

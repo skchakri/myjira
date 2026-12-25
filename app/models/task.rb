@@ -121,7 +121,9 @@ class Task < ApplicationRecord
   # Refresh the board whenever the lifecycle moves OR the auto-enrichment rewrites
   # the description / implementation_notes, so a ticket updates live as the
   # BoardTicketFromSessionJob lands its segmented asks + enrichment.
-  after_update_commit :broadcast_board, if: :board_display_changed?
+  # Deleting drops it live from every open board. One declaration for both: Rails keeps
+  # only the last after_*_commit that names the same method.
+  after_commit :broadcast_board, on: [:update, :destroy], if: -> { destroyed? || board_display_changed? }
   # Live-refresh the item page when the run's plan, direction, or status changes
   # so the ticket stays a current, reviewable record while an agent works it.
   after_update_commit :broadcast_activity,
@@ -134,8 +136,6 @@ class Task < ApplicationRecord
   # Push a desktop notification the moment an item parks waiting on the human.
   after_update_commit :notify_waiting_push,
                       if: -> { saved_change_to_board_state? && needs_human_now? }
-  # Drop the item live from every open board when it is deleted.
-  after_destroy_commit :broadcast_board
   # `wait_reason` is only meaningful while parked in `waiting`; clear it on exit so
   # an approved/executing item never carries a stale reason.
   before_save :clear_wait_reason_off_waiting

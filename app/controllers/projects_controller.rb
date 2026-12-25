@@ -47,12 +47,12 @@ class ProjectsController < ApplicationController
   # button was clicked — the project page or the index.
   def archive
     @project.archive!
-    redirect_back fallback_location: projects_path, notice: "Project archived."
+    redirect_back fallback_location: projects_path, notice: "#{@project.name} archived. You can bring it back from Projects, Archived."
   end
 
   def unarchive
     @project.unarchive!
-    redirect_back fallback_location: projects_path, notice: "Project unarchived."
+    redirect_back fallback_location: projects_path, notice: "#{@project.name} is back in the sidebar."
   end
 
   # Recolor a folder from the conversation cards' gear menu. Accepts a hex value

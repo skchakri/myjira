@@ -79,10 +79,11 @@ module UiHelper
     end
   end
 
+  ITEM_TYPE_ICON = { "task" => "check-square", "feature" => "star", "issue" => "bug", "ask" => "help" }.freeze
+
   def item_type_chip(item_type)
     klass = ITEM_TYPE_CLASS[item_type.to_s] || "pill-quiet"
-    glyph = Task::ITEM_TYPE_GLYPHS[item_type.to_s] || "•"
-    content_tag :span, "#{glyph} #{item_type}", class: "pill #{klass}"
+    tag.span(icon_text(ITEM_TYPE_ICON[item_type.to_s] || "check-square", item_type, size: 12), class: "pill #{klass}")
   end
 
   def agent_role_label(role)
@@ -100,13 +101,13 @@ module UiHelper
     content_tag :span, value.to_s, class: "pill #{klass}"
   end
 
-  # Glyph for a session highlight bullet ({ "kind" => ... } from Conversation).
-  HIGHLIGHT_GLYPH = {
-    "commit" => "✓", "edit" => "✎", "test" => "▢",
-    "run" => "$", "task" => "✦", "web" => "↗"
+  # Icon for a session highlight bullet ({ "kind" => ... } from Conversation).
+  HIGHLIGHT_ICON = {
+    "commit" => "check", "edit" => "pencil", "test" => "flask",
+    "run" => "terminal", "task" => "list-checks", "web" => "external"
   }.freeze
-  def highlight_glyph(kind)
-    HIGHLIGHT_GLYPH[kind.to_s] || "•"
+  def highlight_icon(kind, size: 13)
+    icon(HIGHLIGHT_ICON[kind.to_s] || "chevron-right", size: size)
   end
 
   # Pill colour for a pull-request state badge (drafts read as quiet).
@@ -120,11 +121,40 @@ module UiHelper
     end
   end
 
+  # Empty state: what is missing, why, and the one thing to do next (the block).
+  def empty_state(title, body = nil, icon: nil, compact: false, &action)
+    tag.div(class: class_names("empty", "!py-6": compact)) do
+      safe_join([
+        (tag.span(icon(icon, size: 20), class: "empty-ico") if icon),
+        tag.p(title, class: "empty-t"),
+        (tag.div(body, class: "empty-b") if body.present?),
+        (tag.div(capture(&action), class: "mt-3 flex flex-wrap justify-center gap-2") if action)
+      ].compact)
+    end
+  end
+
+  STAT_TONE = {
+    pass: "text-[color:var(--color-pass-ink)]", fail: "text-[color:var(--color-fail-ink)]",
+    block: "text-[color:var(--color-block-ink)]", amber: "text-[color:var(--color-amber-ink)]"
+  }.freeze
+
+  # A row of headline numbers: stat_strip([["Runs", 12], ["Failed", 2, :fail]]).
+  # The tone only applies to numbers above zero: "0 failed" is good news, not an alert.
+  def stat_strip(stats, **options)
+    tag.dl(**options, class: class_names("stats", options[:class])) do
+      safe_join(stats.map do |label, value, tone|
+        tag.div(class: "stat") do
+          tag.dt(label, class: "eyebrow") + tag.dd(value, class: class_names("stat-n", (STAT_TONE[tone] if value.to_i.positive?)))
+        end
+      end)
+    end
+  end
+
   def card(title: nil, actions: nil, &block)
     content_tag :section, class: "paper" do
       header_html = if title
         content_tag(:header, class: "flex items-center justify-between px-4 py-2.5 hair-b") do
-          content_tag(:span, title, class: "eyebrow") +
+          content_tag(:h2, title, class: "eyebrow") +
             (actions ? content_tag(:div, actions, class: "text-xs text-[color:var(--color-ink-faint)]") : "".html_safe)
         end
       else
@@ -160,9 +190,21 @@ module UiHelper
     end
   end
 
+  # Times are stored in UTC; people read them on their own clock (the zone the calendar uses).
+  def local_time(t)
+    t&.in_time_zone(display_zone)
+  end
+
+  def display_zone = @display_zone ||= CalendarJob.display_zone
+
   def format_time(t)
     return "—" if t.blank?
-    t.strftime("%b %-d, %Y · %H:%M")
+    local_time(t).strftime("%b %-d, %Y · %H:%M")
+  end
+
+  # "8:28 PM", for messages, where the day is clear from the ones around it.
+  def clock(t)
+    local_time(t)&.strftime("%-l:%M %p")
   end
 
   # Dot colour for a worklog timeline node, keyed on WorklogEvent#status. Reuses
@@ -197,24 +239,37 @@ module UiHelper
   # run was killed for blowing its cap. Mirrors the other pill badges + dark tokens.
   def over_budget_badge
     content_tag :span, "over budget",
-      class: "pill pill-fail !text-[10px] !py-0 !px-1.5",
+      class: "pill pill-fail !text-[11px] !py-0 !px-1.5",
       title: "A run on this item exceeded its $ budget cap and was stopped"
   end
 
-  # Readable label for the handful of common cron shapes, else the raw cron.
   COMMON_CRONS = {
-    "* * * * *"   => "every minute",
-    "*/5 * * * *" => "every 5 min",
+    "* * * * *"    => "every minute",
+    "*/5 * * * *"  => "every 5 min",
     "*/15 * * * *" => "every 15 min",
-    "0 * * * *"   => "hourly",
-    "0 9 * * *"   => "daily · 09:00",
-    "0 18 * * *"  => "daily · 18:00",
-    "0 9 * * 1-5" => "weekdays · 09:00",
-    "0 0 * * 0"   => "weekly · Sun 00:00",
-    "0 0 1 * *"   => "monthly · 1st"
+    "0 * * * *"    => "hourly",
+    "0 0 1 * *"    => "monthly · 1st"
   }.freeze
-  def cron_humanize(cron)
-    COMMON_CRONS[cron.to_s.strip] || cron.to_s
+  CRON_DAYS = { "*" => "daily", "1-5" => "weekdays", "7" => "Sundays" }
+                .merge(Date::DAYNAMES.each_with_index.to_h { |day, i| [i.to_s, "#{day}s"] }).freeze
+
+  # "daily · 09:00" for the common cron shapes, nil for the rest. The host's own zone goes without saying.
+  def cron_words(cron)
+    cron = cron.to_s.strip.delete_suffix(" #{display_zone.tzinfo.name}")
+    return COMMON_CRONS[cron] if COMMON_CRONS.key?(cron)
+    minute, hour, date, month, day, *zone = cron.split
+    return unless zone.empty? && [minute, hour].all?(/\A\d+\z/) && [date, month] == %w[* *] && CRON_DAYS.key?(day)
+    format("%s · %02d:%02d", CRON_DAYS[day], hour.to_i, minute.to_i)
+  end
+
+  def cron_humanize(cron) = cron_words(cron) || cron.to_s
+
+  # 45 → "45s", 846 → "14m", 5_400 → "1h 30m", 100_000 → "1d 3h"
+  def short_duration(secs)
+    return "#{secs}s" if secs < 60
+    return "#{secs / 60}m" if secs < 3600
+    big, small, units = secs < 86_400 ? [secs / 3600, secs % 3600 / 60, "hm"] : [secs / 86_400, secs % 86_400 / 3600, "dh"]
+    ["#{big}#{units[0]}", ("#{small}#{units[1]}" if small.positive?)].compact.join(" ")
   end
 
   # Short relative time — "2h ago", "3d ago", "just now"
@@ -225,7 +280,7 @@ module UiHelper
     return "#{secs / 60}m ago"      if secs < 3600
     return "#{secs / 3600}h ago"    if secs < 86_400
     return "#{secs / 86_400}d ago"  if secs < 60 * 86_400
-    t.strftime("%b %-d")
+    local_time(t).strftime("%b %-d")
   end
 
   # One-line "created … · updated …" for board cards & rows. Relative times with
@@ -496,6 +551,12 @@ module UiHelper
     #BF6516 #7E57C2 #9B59B6 #C2185B #795548
     #546E7A #37474F #00897B #5D4037 #A03060
   ].freeze
+  # The same colours in words, in the same order: the picker's swatches have no text of their own.
+  FOLDER_COLOR_NAMES = [
+    "Rust", "Forest", "Steel blue", "Purple", "Brick", "Teal", "Bronze", "Slate", "Rose", "Indigo",
+    "Blue", "Cyan", "Green", "Olive", "Red", "Orange", "Violet", "Amethyst", "Magenta", "Brown",
+    "Blue grey", "Charcoal", "Jade", "Cocoa", "Plum"
+  ].freeze
 
   def project_color(project)
     project.color.presence || FOLDER_PALETTE[project.slug.to_s.sum % FOLDER_PALETTE.size]
@@ -521,7 +582,7 @@ module UiHelper
   # baking in a fixed light tone. Previously this pre-mixed the colour into a
   # light cream (PAPER_HEX), which leaked a light panel onto Kronos's dark
   # charcoal canvas in every theme except the dark-mode special case.
-  # Views opt in via `content_for :page_bg, project_page_bg(@project)`.
+  # `project_header` and `project_crumbs` set it for every page of a project.
   def project_page_bg(project)
     project_color(project)
   end

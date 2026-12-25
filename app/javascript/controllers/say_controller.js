@@ -31,7 +31,9 @@ export default class extends Controller {
   }
 
   mark(on) {
-    if (this.hasBtnTarget) this.btnTarget.dataset.speaking = on ? "true" : "false"
+    if (!this.hasBtnTarget) return
+    this.btnTarget.dataset.speaking = on
+    this.btnTarget.setAttribute("aria-pressed", on)
   }
 
   disconnect() {

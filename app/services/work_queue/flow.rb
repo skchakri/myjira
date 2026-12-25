@@ -117,7 +117,7 @@ module WorkQueue
 
       lines = item.log.map { |l| l["text"].to_s.strip }.compact_blank
       now = NOW[label] if item.status == "running"
-      now = "No activity since #{(Time.current - stalled_for).strftime('%b %-d %H:%M')}. The session that ran it has probably ended." if stalled?
+      now = "No activity since #{(Time.current - stalled_for).in_time_zone(CalendarJob.display_zone).strftime('%b %-d %H:%M')}. The session that ran it has probably ended." if stalled?
       return now if now && (lines.empty? || lines.last.match?(NOISE))
 
       lines.reverse.find { |t| !t.match?(NOISE) } || now || "Nothing recorded yet."
@@ -231,10 +231,10 @@ module WorkQueue
     # out of the agent pipeline's counts. "due" marks the ones the inbox badge counts.
     def yours_state
       if item.snoozed?
-        return ["wait", "Snoozed until #{day_words(item.snoozed_until.to_date)}", 0, %w[yours snoozed], "snoozed"]
+        return ["wait", "Snoozed until #{day_words(item.snoozed_until.in_time_zone(CalendarJob.display_zone).to_date)}", 0, %w[yours snoozed], "snoozed"]
       end
 
-      label = if item.overdue? then "Yours · overdue #{(Time.zone.today - item.due).to_i}d"
+      label = if item.overdue? then "Yours · overdue #{(CalendarJob.today - item.due).to_i}d"
       elsif item.due_today? then "Yours · due today"
       elsif item.due then "Yours · due #{item.due.strftime('%b %-d')}"
       else "Yours"
@@ -244,7 +244,7 @@ module WorkQueue
 
     # "tomorrow", "Mon" (within a week), else "Nov 28".
     def day_words(date)
-      days = (date - Time.zone.today).to_i
+      days = (date - CalendarJob.today).to_i
       return "tomorrow" if days == 1
       return "later today" if days <= 0
 

@@ -1,13 +1,14 @@
 <%#
   Shared form field partial — renders a label (with optional required marker),
-  the input control, an optional hint, and inline per-field error messages.
+  the input control, an optional hint, and inline per-field error messages. The hint and the
+  errors are tied to the control with aria-describedby, and the form's first invalid field gets focus.
 
   Required locals:
     form      — FormBuilder object (the |f| block variable)
     attribute — Symbol, e.g. :name
 
   Optional locals:
-    label        — String label text (default: attribute.to_s.humanize)
+    label        — String label text (default: the attribute's name, see config/locales/en.yml)
     type         — :text | :textarea | :select | :number | :email (default: :text)
     required     — Boolean; shows a red * when true (default: false)
     placeholder  — String placeholder text
@@ -17,7 +18,7 @@
     rows         — Integer number of rows for :textarea (default: 4)
     include_blank — String/Boolean; adds a blank option to :select when present
 %>
-<% field_label   = local_assigns.fetch(:label, attribute.to_s.humanize) %>
+<% field_label   = local_assigns.fetch(:label) { form.object.class.human_attribute_name(attribute) } %>
 <% field_type    = local_assigns.fetch(:type, :text) %>
 <% field_req     = local_assigns.fetch(:required, false) %>
 <% placeholder   = local_assigns[:placeholder] %>
@@ -27,17 +28,15 @@
 <% rows          = local_assigns.fetch(:rows, 4) %>
 <% include_blank = local_assigns[:include_blank] %>
 
-<% errors     = form.object.errors[attribute] %>
-<% has_errors = errors.any? %>
-<% border_cls = has_errors \
-     ? "border-[color:var(--color-fail-ink)] focus:border-[color:var(--color-fail-ink)] focus:ring-[color:var(--color-fail-ink)]" \
-     : "border-[color:var(--color-hair)] shadow-sm focus:border-[color:var(--color-amber-ink)] focus:ring-[color:var(--color-amber-ink)]" %>
-<% surface_cls = "bg-[color:var(--color-paper-sunk)] text-[color:var(--color-ink)] placeholder:text-[color:var(--color-ink-faint)]" %>
-<% base_cls = "w-full rounded-md text-sm #{surface_cls} #{border_cls}" %>
-<% final_cls = [base_cls, input_class].compact.join(" ") %>
+<% errors      = form.object.errors[attribute] %>
+<% field_id    = form.field_id(attribute) %>
+<% hint_id     = "#{field_id}_hint" if hint.present? %>
+<% error_id    = "#{field_id}_error" if errors.any? %>
+<% described   = [error_id, hint_id].compact.join(" ").presence %>
+<% first_error = errors.any? && form.object.errors.attribute_names.first == attribute.to_sym %>
 
-<% input_opts = { class: final_cls } %>
-<% input_opts[:placeholder] = placeholder if placeholder.present? %>
+<% input_opts = { class: class_names("w-full text-sm", input_class), placeholder: placeholder.presence, autofocus: (true if first_error),
+                  "aria-describedby": described, "aria-invalid": ("true" if errors.any?), "aria-required": ("true" if field_req) }.compact %>
 
 <div>
   <%= form.label attribute, class: "block text-sm font-medium text-[color:var(--color-ink-soft)] mb-1" do %>
@@ -57,11 +56,14 @@
     <%= form.text_field attribute, **input_opts %>
   <% end %>
 
-  <% if hint.present? %>
-    <p class="mt-1 text-xs text-[color:var(--color-ink-faint)]"><%= hint %></p>
+  <% if errors.any? %>
+    <div id="<%= error_id %>">
+      <% errors.each do |msg| %>
+        <p class="mt-1 text-xs font-medium text-[color:var(--color-fail-ink)]"><%= msg.upcase_first %></p>
+      <% end %>
+    </div>
   <% end %>
-
-  <% errors.each do |msg| %>
-    <p class="mt-1 text-xs text-[color:var(--color-fail-ink)]"><%= msg %></p>
+  <% if hint.present? %>
+    <p id="<%= hint_id %>" class="mt-1 text-xs text-[color:var(--color-ink-faint)]"><%= hint %></p>
   <% end %>
 </div>

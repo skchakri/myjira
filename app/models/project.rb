@@ -22,13 +22,15 @@ class Project < ApplicationRecord
 
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true,
-    format: { with: /\A[a-z0-9][a-z0-9\-_]*\z/, message: "must be lowercase, digits, - or _" }
-  validates :category, inclusion: { in: CATEGORIES }, allow_nil: true
+    format: { with: /\A[a-z0-9][a-z0-9\-_]*\z/, message: "can only use lowercase letters, digits, - and _" }
+  validates :category, inclusion: { in: CATEGORIES }, allow_blank: true
 
   before_validation :derive_slug, on: :create
-  before_validation :assign_category, on: :create
   # A hand-typed worktree path (the web form) is saved as the repo it is a checkout of.
   before_validation :canonicalize_repo_path, if: :will_save_change_to_repo_path?
+  # The form's "Auto" choice arrives as "". Filled in on save rather than before validation,
+  # so a form that comes back with errors still says "Auto".
+  before_save :assign_category, if: -> { category == "" || (new_record? && category.nil?) }
   after_create :ensure_default_environments!
 
   # A "client" is a project that is either explicitly pinned (listed) or has real
@@ -356,6 +358,6 @@ class Project < ApplicationRecord
   end
 
   def assign_category
-    self.category ||= self.class.category_for(repo_path)
+    self.category = self.class.category_for(repo_path)
   end
 end

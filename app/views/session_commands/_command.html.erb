@@ -3,9 +3,9 @@
   <div class="flex items-center gap-2 mb-1">
     <%= status_pill(command.status) %>
     <% if command.source == "voice" %>
-      <span class="text-[10px] text-[color:var(--color-ink-faint)]">🎤 voice</span>
+      <span class="inline-flex items-center gap-1 text-[11px] text-[color:var(--color-ink-faint)]"><%= icon_text("mic", "voice", size: 12) %></span>
     <% end %>
-    <span class="text-[10px] text-[color:var(--color-ink-faint)] tabular ml-auto"><%= command.created_at.strftime("%-l:%M %p") %></span>
+    <span class="text-[11px] text-[color:var(--color-ink-faint)] tabular ml-auto"><%= clock(command.created_at) %></span>
   </div>
   <p class="text-sm text-[color:var(--color-ink)] whitespace-pre-wrap"><%= command.body %></p>
   <% if command.files.attached? %>
@@ -19,9 +19,9 @@
           </a>
         <% else %>
           <a href="<%= rails_blob_path(file) %>" target="_blank" rel="noopener"
-             class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md hair-all hover:bg-[color:var(--color-paper-sunk)] text-[color:var(--color-ink-soft)]">
-            <%= ct.start_with?("video/") ? "🎬" : ct.start_with?("audio/") ? "🎵" : "📄" %>
-            <span class="truncate max-w-[160px]"><%= file.filename %></span>
+             class="inline-flex min-h-6 items-center gap-1 text-xs px-2 py-1 rounded-md hair-all hover:bg-[color:var(--color-paper-sunk)] text-[color:var(--color-ink-soft)]">
+            <%= icon(ct.start_with?("video/") ? "film" : ct.start_with?("audio/") ? "music" : "file-text", size: 13) %>
+            <span class="truncate max-w-[160px]" title="<%= file.filename %>"><%= file.filename %></span>
           </a>
         <% end %>
       <% end %>

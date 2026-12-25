@@ -4,7 +4,7 @@
     Each opens a small disclosure that triggers a fresh Claude session running it.
       collapsed=false → an always-open card with "New agent" / "Suggest agents"
                         controls (the focused project page).
-      collapsed=true  → a discreet "◆ agents N" disclosure (the grouped hub,
+      collapsed=true  → a discreet "Agents N" disclosure (the grouped hub,
                         where every folder gets one and space is tight). %>
 <% collapsed  = local_assigns.fetch(:collapsed, false) %>
 <% lazy_count = local_assigns[:lazy_count] %>
@@ -16,14 +16,8 @@
 
 <% if collapsed && lazy_count %>
   <% if lazy_count.positive? %>
-    <details class="mb-2.5 -mt-0.5 group/agents">
-      <summary class="inline-flex items-center gap-1.5 cursor-pointer list-none
-                      text-[10px] uppercase tracking-wide text-[color:var(--color-ink-faint)]
-                      hover:text-[color:var(--color-ink)]">
-        <span class="font-mono text-[11px] text-[color:var(--color-amber-ink)]">◆</span> agents
-        <span class="tabular"><%= lazy_count %></span>
-        <span class="group-open/agents:hidden">— click to run</span>
-      </summary>
+    <details>
+      <summary class="inline-flex min-h-6 cursor-pointer items-center gap-1.5 text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"><%= icon("chevron-right", size: 12, class: "fold-car") %><%= icon("bot", size: 13) %> Agents <span class="tabular text-[color:var(--color-ink-faint)]"><%= lazy_count %></span></summary>
       <%= turbo_frame_tag "agents_strip_#{project.id}", src: project_agents_path(project), loading: "lazy", class: "conv-agents-frame", target: "_top" do %>
         <span class="text-[11px] text-[color:var(--color-ink-faint)]">Loading agents…</span>
       <% end %>
@@ -31,14 +25,8 @@
   <% end %>
 <% elsif collapsed %>
   <% if agents.any? %>
-    <details class="mb-2.5 -mt-0.5 group/agents">
-      <summary class="inline-flex items-center gap-1.5 cursor-pointer list-none
-                      text-[10px] uppercase tracking-wide text-[color:var(--color-ink-faint)]
-                      hover:text-[color:var(--color-ink)]">
-        <span class="font-mono text-[11px] text-[color:var(--color-amber-ink)]">◆</span> agents
-        <span class="tabular"><%= agents.size %></span>
-        <span class="group-open/agents:hidden">— click to run</span>
-      </summary>
+    <details>
+      <summary class="inline-flex min-h-6 cursor-pointer items-center gap-1.5 text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"><%= icon("chevron-right", size: 12, class: "fold-car") %><%= icon("bot", size: 13) %> Agents <span class="tabular text-[color:var(--color-ink-faint)]"><%= agents.size %></span></summary>
       <div class="flex flex-wrap gap-1.5 mt-1.5">
         <% agents.each do |agent| %>
           <%= render "agents/agent", agent: agent, project: project, metrics: metrics[agent.id] %>
@@ -48,8 +36,8 @@
   <% end %>
 <% else %>
   <section class="paper rounded-lg p-3 mb-4">
-    <div class="flex items-center gap-2 mb-2.5">
-      <span class="eyebrow">Agents in this folder</span>
+    <div class="flex flex-wrap items-center gap-2 mb-2.5">
+      <h2 class="eyebrow">Agents in this folder</h2>
       <span class="text-[11px] text-[color:var(--color-ink-faint)] tabular"><%= agents.size %></span>
       <div class="ml-auto flex items-center gap-1.5">
         <%= render "agents/new_button", project: project %>
@@ -60,7 +48,7 @@
     <% if agents.any? %>
       <% Agent.grouped(agents).each do |label, list| %>
         <div class="mb-2.5 last:mb-0">
-          <div class="text-[9.5px] uppercase tracking-wide text-[color:var(--color-ink-faint)] mb-1"><%= label %></div>
+          <h3 class="mb-1 text-xs font-medium text-[color:var(--color-ink-soft)]"><%= label %></h3>
           <div class="flex flex-wrap gap-1.5">
             <% list.each do |agent| %>
               <%= render "agents/agent", agent: agent, project: project, metrics: metrics[agent.id] %>
@@ -69,11 +57,7 @@
         </div>
       <% end %>
     <% else %>
-      <p class="text-[11px] text-[color:var(--color-ink-faint)] leading-snug">
-        No agents here yet. Use <span class="font-semibold">✚ New agent</span> or
-        <span class="font-semibold">✨ Suggest agents</span> and Claude will write them into
-        <span class="font-mono">.claude/agents/</span>.
-      </p>
+      <p class="text-sm text-[color:var(--color-ink-soft)]">No agents here yet. New agent and Suggest agents both have Claude write them into <span class="font-mono text-xs">.claude/agents/</span>.</p>
     <% end %>
   </section>
 <% end %>

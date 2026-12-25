@@ -9,6 +9,7 @@ export default class extends Controller {
   connect() {
     this.previouslyFocused = document.activeElement
     this.onKey = (e) => {
+      if (document.querySelector("dialog[open]")) return // a question on top of this one
       if (e.key === "Escape") this.close()
       else if (e.key === "Tab") this.trapTab(e)
     }
@@ -35,6 +36,9 @@ export default class extends Controller {
   }
 
   backdrop(e) { if (e.target === e.currentTarget) this.close(e) }
+
+  // A form inside went through: the page behind now shows the result.
+  sent(e) { if (e.detail.success) this.close() }
 
   // The dialog panel (the .paper element carrying role=dialog inside the backdrop).
   dialog() { return this.element.querySelector("[role=dialog]") || this.element }
