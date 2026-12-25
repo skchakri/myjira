@@ -7,7 +7,7 @@ namespace :inbox do
       puts "  waiting #{e.flow.waiting_words}: #{WorkQueue::Store.label(e.item.slug)} ##{e.item.n} #{e.item.title.truncate(80)}"
     end
     inbox.errands_due.first(8).each do |e|
-      puts "  yours, #{e.item.overdue? ? "overdue #{(Time.zone.today - e.item.due).to_i}d" : 'due today'}: " \
+      puts "  yours, #{e.item.overdue? ? "overdue #{(CalendarJob.today - e.item.due).to_i}d" : 'due today'}: " \
            "#{WorkQueue::Store.label(e.item.slug)} ##{e.item.n} #{e.item.title.truncate(80)}"
     end
     next unless ENV["PUSH"] == "1"

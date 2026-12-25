@@ -1,5 +1,5 @@
 <% content_for :title, "Start run" %>
-<h1 class="text-xl font-semibold text-[color:var(--color-ink)] mb-4">Start run for "<%= @plan.title %>"</h1>
+<%= page_header "Start a run", crumbs: project_crumbs(@project, ["Test plans", project_test_plans_path(@project)], [@plan.title.truncate(40), project_test_plan_path(@project, @plan)], "new run") %>
 
 <%
   envs = @project.environments.order(Arel.sql("CASE name WHEN 'Development' THEN 0 WHEN 'Stage' THEN 1 WHEN 'Prod' THEN 2 ELSE 3 END"), :name)
@@ -13,13 +13,16 @@
     <%= f.select :environment_id,
                  envs.map { |e| [e.name, e.id] },
                  { selected: default_env&.id },
-                 class: "w-full rounded-md border-[color:var(--color-hair)] text-sm",
+                 class: "w-full text-sm",
                  data: { env_url_target: "select", action: "change->env-url#update" } %>
     <p class="text-xs text-[color:var(--color-ink-soft)] mt-1">URL: <span data-env-url-target="url" class="font-mono text-[color:var(--color-ink-soft)]"><%= env_urls[default_env&.id].presence || "—" %></span></p>
   </div>
   <div>
     <%= f.label :initiated_by, "Initiated by", class: "block text-sm font-medium text-[color:var(--color-ink-soft)] mb-1" %>
-    <%= f.text_field :initiated_by, placeholder: "claude-browser-extension", class: "w-full rounded-md border-[color:var(--color-hair)] text-sm font-mono" %>
+    <%= f.text_field :initiated_by, placeholder: "claude-browser-extension", class: "w-full text-sm font-mono" %>
   </div>
-  <%= f.submit "Start run", class: "inline-flex items-center rounded-md bg-[color:var(--color-amber-ink)] px-3 py-1.5 text-sm font-medium text-[color:var(--color-paper)] hover:bg-[color:var(--color-amber-ink-hover)] cursor-pointer" %>
+  <div class="flex items-center gap-2">
+    <%= f.submit "Start run", class: "btn btn-primary" %>
+    <%= link_to "Cancel", project_test_plan_path(@project, @plan), class: "btn btn-quiet" %>
+  </div>
 <% end %>

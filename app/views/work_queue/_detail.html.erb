@@ -5,6 +5,7 @@
   <%= turbo_stream_from WorkQueue::Broadcaster.log_stream(agent) %>
 <% end %>
 <section class="wq-main wq-detail-grid" data-key="<%= item.key %>" data-slug="<%= item.slug %>">
+  <button type="button" class="wq-back" data-action="work-queue#backToList"><%= icon_text("arrow-left", "All tasks") %></button>
   <%= render "work_queue/log_header", item: item, context: context %>
   <h3 class="wq-eyebrow wq-log-label">Live log</h3>
   <div class="wq-log" data-work-queue-target="log" data-action="scroll->work-queue#logScrolled">
@@ -26,8 +27,8 @@
     <span class="wq-n">task <%= item.n %></span>
     <span class="wq-ref-chips" data-work-queue-target="refChips"></span>
     <%= text_area_tag :text, nil, rows: 1, placeholder: "Tell the agent on this task what to do… (Enter to send; drop or paste files)", class: "wq-input wq-instruct-input", "aria-label": "Instruction", data: { work_queue_target: "instruct", action: "input->work-queue#scanRefs keydown->work-queue#instructKey" } %>
-    <button type="button" class="wq-mic" aria-label="Speak instruction" data-action="work-queue#dictate">mic</button>
-    <button type="button" class="wq-mic" aria-label="Attach files" title="Attach files (or drop / paste them here)" data-action="work-queue#pickFiles">file</button>
+    <button type="button" class="wq-mic" aria-label="Speak instruction" title="Speak instruction" data-action="work-queue#dictate"><%= icon("mic", size: 14) %></button>
+    <button type="button" class="wq-mic" aria-label="Attach files" title="Attach files (or drop / paste them here)" data-action="work-queue#pickFiles"><%= icon("paperclip", size: 14) %></button>
     <button class="wq-btn wq-btn-primary">Send</button>
   <% end %>
 </section>

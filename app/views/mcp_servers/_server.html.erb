@@ -1,14 +1,14 @@
-<%# locals: server (McpServer), project (Project). One configured MCP server: a
-    status-dotted pill; hover shows transport + endpoint; ✕ files a remove. %>
-<div class="relative group/srv shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md
-            text-[12px] hair-all bg-[color:var(--color-paper-raised)]"
-     title="<%= [server.transport, server.endpoint_label].reject(&:blank?).join(" · ") %>">
-  <span class="text-[11px] leading-none <%= server.status == "connected" ? "text-[color:var(--color-pass-ink)]" : server.status == "failed" ? "text-[color:var(--color-fail-ink)]" : "text-[color:var(--color-ink-faint)]" %>"
-        title="<%= [server.status, server.status_detail].reject(&:blank?).join(" — ") %>"><%= server.status_glyph %></span>
+<%# locals: server (McpServer), project (Project). One configured MCP server: its state as a dot and in words,
+    transport and endpoint on hover, and a button that files a remove. %>
+<% state = server.status.presence || "pending" %>
+<div class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md pl-2.5 pr-0.5 text-xs hair-all bg-[color:var(--color-paper-raised)]"
+     title="<%= [server.transport, server.endpoint_label, server.status_detail].reject(&:blank?).join(" · ") %>">
+  <span class="dot <%= { "connected" => "dot-pass", "failed" => "dot-fail" }.fetch(state, "dot-idle") %>" aria-hidden="true"></span>
   <span class="font-semibold text-[color:var(--color-ink)]"><%= server.name %></span>
-  <span class="text-[9px] uppercase tracking-wide text-[color:var(--color-ink-faint)]"><%= server.global? ? "global" : server.scope %></span>
-  <%= button_to mcp_server_path(server), method: :delete,
-        form: { class: "contents", data: { turbo_confirm: "Remove MCP server “#{server.name}” (#{server.scope})? This runs `claude mcp remove`." } },
-        class: "ml-0.5 text-[11px] leading-none text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-fail-ink)] cursor-pointer opacity-0 group-hover/srv:opacity-100 transition-opacity",
-        title: "Remove" do %>✕<% end %>
+  <span class="<%= state == "failed" ? "text-[color:var(--color-fail-ink)]" : "text-[color:var(--color-ink-faint)]" %>"><%= [(state unless state == "connected"), (server.global? ? "global" : server.scope)].compact.join(", ") %></span>
+  <% if state == "connected" %><span class="sr-only">connected</span><% end %>
+  <%= button_to icon("x", size: 12), mcp_server_path(server), method: :delete,
+        form: { class: "contents", data: { turbo_confirm: "Remove the MCP server #{server.name} (#{server.scope})? This runs claude mcp remove.", confirm_label: "Remove server" } },
+        class: "grid h-6 w-6 pointer-coarse:size-10 cursor-pointer place-items-center rounded text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-fail-ink)]",
+        title: "Remove", "aria-label": "Remove #{server.name}" %>
 </div>

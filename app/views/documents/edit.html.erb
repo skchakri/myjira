@@ -1,5 +1,3 @@
 <% content_for :title, "Edit #{@document.title} · #{@project.name}" %>
-<% content_for :page_bg, project_page_bg(@project) %>
-<%= render "breadcrumb", here: @document.slug %>
-<h1 class="text-2xl font-semibold tracking-tight text-[color:var(--color-ink)] mt-1 mb-5">Edit document <span class="font-mono text-sm text-[color:var(--color-ink-faint)]">v<%= @document.version %></span></h1>
+<%= page_header "Edit document", crumbs: project_crumbs(@project, ["Documents", project_documents_path(@project)], [@document.slug, project_document_path(@project, @document)], "v#{@document.version}") %>
 <%= render "form", document: @document %>

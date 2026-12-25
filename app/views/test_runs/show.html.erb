@@ -2,47 +2,46 @@
 
 <%= turbo_stream_from [@run, :results] %>
 
-<div class="flex items-baseline justify-between mb-4">
-  <div>
-    <div class="text-xs text-[color:var(--color-ink-soft)] font-mono">
-      <%= link_to @project.name, @project, class: "hover:underline" %> /
-      <%= link_to @plan.title, [@project, @plan], class: "hover:underline" %> /
-      run · <%= @run.id.first(8) %>
-    </div>
-    <h1 class="text-2xl font-semibold tracking-tight text-[color:var(--color-ink)]">Test run</h1>
-    <div class="mt-2 flex items-center gap-2">
-      <%= status_pill(@run.status) %>
-      <span class="text-xs text-[color:var(--color-ink-soft)]">started <%= format_time(@run.started_at) %></span>
-      <% if @run.completed_at %><span class="text-xs text-[color:var(--color-ink-soft)]">completed <%= format_time(@run.completed_at) %></span><% end %>
-      <% if @run.initiated_by.present? %><span class="text-xs font-mono text-[color:var(--color-ink-soft)]">by <%= @run.initiated_by %></span><% end %>
-    </div>
-  </div>
-  <div class="flex items-center gap-2">
-    <% unless @run.completed_at %>
-      <%= button_to "▶ Run with Playwright AI", playwright_execute_test_run_path(@run), method: :post,
-            class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md",
-            data: { turbo_confirm: "Launch headless Playwright runner on #{@run.test_results.where(status: 'pending').count} pending cases?" } %>
-      <%= button_to "▶ Run now (server-side)", execute_test_run_path(@run), method: :post,
-            class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md",
-            data: { turbo_confirm: "Execute #{@run.test_results.where(status: 'pending').count} pending cases server-side?" } %>
-      <%= button_to "Mark complete", complete_test_run_path(@run), method: :post, class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md" %>
+<% pending = @run.test_results.where(status: "pending").count %>
+<% meta = capture do %>
+  <%= status_pill(@run.status) %>
+  <span>started <%= format_time(@run.started_at) %></span>
+  <% if @run.completed_at %><span>completed <%= format_time(@run.completed_at) %></span><% end %>
+  <% if @run.initiated_by.present? %><span class="font-mono">by <%= @run.initiated_by %></span><% end %>
+<% end %>
+<%= page_header "Test run", crumbs: project_crumbs(@project, ["Test plans", project_test_plans_path(@project)], [@plan.title.truncate(40), project_test_plan_path(@project, @plan)], @run.id.first(8)), meta: meta do %>
+  <% unless @run.completed_at %>
+    <%= button_to "Mark complete", complete_test_run_path(@run), method: :post, class: "btn btn-secondary" %>
+    <% if pending.positive? %>
+      <%= button_to icon_text("terminal", "Run API calls", size: 13), execute_test_run_path(@run), method: :post, class: "btn btn-secondary",
+            title: "Runs the cases' HTTP calls from the server",
+            form: { data: { turbo_confirm: "Run #{pluralize(pending, "pending case")} from the server?", confirm_label: "Run cases" } } %>
+      <%= button_to icon_text("play", "Run in a browser", size: 13), playwright_execute_test_run_path(@run), method: :post, class: "btn btn-primary",
+            title: "Playwright AI works through the cases in a hidden browser",
+            form: { data: { turbo_confirm: "Run #{pluralize(pending, "pending case")} in a hidden browser? Playwright AI works through them, and results appear here as each one finishes.", confirm_label: "Run cases" } } %>
     <% end %>
-  </div>
-</div>
+  <% end %>
+<% end %>
 
 <%= render "header", run: @run %>
 
 <%= card title: "Per-case results" do %>
-  <table class="w-full text-sm">
-    <thead class="text-xs text-[color:var(--color-ink-soft)] text-left">
-      <tr><th class="pb-2">#</th><th class="pb-2">Case</th><th class="pb-2">Status</th><th class="pb-2">Actual / notes</th></tr>
-    </thead>
-    <tbody class="divide-y divide-[color:var(--color-hair)]">
-      <% @results.each do |r| %>
-        <%= render "result_row", r: r %>
-      <% end %>
-    </tbody>
-  </table>
+  <% if @results.empty? %>
+    <%= empty_state "No cases in this run", "The plan had none when the run started. Add cases to the plan, then start another run.", icon: "flask", compact: true do %>
+      <%= link_to "Open the plan", project_test_plan_path(@project, @plan), class: "btn btn-secondary btn-sm" %>
+    <% end %>
+  <% else %>
+    <table class="stack-table w-full text-sm">
+      <thead class="text-xs text-[color:var(--color-ink-soft)] text-left">
+        <tr><th scope="col" class="pb-2 pr-4">Case</th><th scope="col" class="pb-2 pr-4">Status</th><th scope="col" class="pb-2">Actual and notes</th></tr>
+      </thead>
+      <tbody class="divide-y divide-[color:var(--color-hair)]">
+        <% @results.each do |r| %>
+          <%= render "result_row", r: r %>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
 <% end %>
 
 <% if @run.summary.present? %>
@@ -54,16 +53,15 @@
 <% end %>
 
 <div class="mt-4" data-controller="clipboard">
-  <%= card title: "Playwright AI runner — visible mode" do %>
+  <%= card title: "Watch it run in a visible browser" do %>
     <p class="text-xs text-[color:var(--color-ink-soft)] mb-2">
-      Use the <strong>▶ Run with Playwright AI</strong> button above for one-click headless execution.
-      Run the command below if you want to <em>watch</em> Chrome work through the cases (visible window).
+      <strong>Run in a browser</strong> above works through the cases in a hidden window. Run this command to watch Chrome do it instead.
       First-run setup: <code class="font-mono">cd script/playwright_runner && npx playwright install chromium</code>
     </p>
     <pre data-clipboard-target="source" class="text-xs bg-[color:var(--color-paper-sunk)] text-[color:var(--color-ink)] rounded-md p-3 font-mono whitespace-pre-wrap"><%= playwright_runner_command(@run) %></pre>
     <div class="flex items-center gap-2 mt-2">
       <button type="button" data-clipboard-target="button" data-action="clipboard#copy"
-              class="shrink-0 text-xs px-2 py-1 rounded-md border border-[color:var(--color-hair)] hover:bg-[color:var(--color-paper-sunk)] text-[color:var(--color-ink-soft)]">
+              class="btn btn-secondary btn-sm shrink-0">
         Copy command
       </button>
       <span class="text-xs text-[color:var(--color-ink-faint)]">Results stream back here live as each case finishes</span>
@@ -75,12 +73,12 @@
   <%= card title: "Extension hand-off (optional)" do %>
     <div class="flex items-start justify-between gap-3 mb-2">
       <p class="text-xs text-[color:var(--color-ink-soft)]">
-        Prefer the Claude browser extension? Copy this prompt — it'll execute each case against
+        Prefer the Claude browser extension? Copy this prompt. It runs each case against
         <span class="font-mono text-[color:var(--color-ink-soft)]"><%= @run.environment&.base_url.presence || @project.default_base_url.presence || "(no URL set)" %></span>
         and push results back here. Use this for cases whose api_call is a browser/UI instruction rather than an HTTP request.
       </p>
       <button type="button" data-clipboard-target="button" data-action="clipboard#copy"
-              class="shrink-0 text-xs px-2 py-1 rounded-md border border-[color:var(--color-hair)] hover:bg-[color:var(--color-paper-sunk)] text-[color:var(--color-ink-soft)]">
+              class="btn btn-secondary btn-sm shrink-0">
         Copy prompt
       </button>
     </div>

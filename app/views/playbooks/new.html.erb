@@ -1,6 +1,3 @@
 <% content_for :title, "New playbook" %>
-<div class="mb-4">
-  <div class="text-xs text-[color:var(--color-ink-soft)] font-mono"><%= link_to @project.name, @project, class: "hover:underline" %> / <%= link_to "playbooks", project_playbooks_path(@project), class: "hover:underline" %> / new</div>
-  <h1 class="text-xl font-semibold text-[color:var(--color-ink)]">New playbook</h1>
-</div>
+<%= page_header "New playbook", crumbs: project_crumbs(@project, ["Playbooks", project_playbooks_path(@project)], "new") %>
 <%= render "form", playbook: @playbook %>

@@ -1,0 +1,15 @@
+<%# Messages, bottom right. The live ones of a page (content_for :live_toasts) share the stack with flash
+    messages, so one never covers the other. Turbo leaves a flash out of its page cache: Back never replays it. %>
+<div class="toasts">
+  <%= content_for :live_toasts %>
+  <% { "ok" => notice, "error" => alert }.each do |tone, message| %>
+    <% next if message.blank? %>
+    <div class="toast toast-<%= tone %>" id="toast_<%= SecureRandom.hex(4) %>" role="<%= tone == "ok" ? "status" : "alert" %>" data-turbo-temporary
+         data-controller="toast" <%= tag.attributes("data-toast-after-value": 6000) if tone == "ok" %>
+         data-action="mouseenter->toast#pause mouseleave->toast#resume focusin->toast#pause focusout->toast#resume">
+      <%= icon(tone == "ok" ? "check-circle" : "alert-circle", size: 18) %>
+      <span class="toast-m" data-toast-target="message"><%= message %></span>
+      <button type="button" class="toast-x" data-action="toast#dismiss" aria-label="Dismiss message"><%= icon("x", size: 15) %></button>
+    </div>
+  <% end %>
+</div>

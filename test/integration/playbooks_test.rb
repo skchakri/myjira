@@ -65,6 +65,25 @@ class PlaybooksTest < ActionDispatch::IntegrationTest
     assert_match(/Couldn't schedule/, flash[:alert].to_s)
   end
 
+  test "a run can be marked with the form on the playbook page" do
+    pb = @project.playbooks.create!(name: "Sweep", body: "Do it.")
+    run = pb.playbook_runs.create!(result: "pending")
+    get project_playbook_path(@project, pb)
+    field = css_select("form[action='#{playbook_run_path(run)}'] select").first["name"]
+    patch playbook_run_path(run), params: Rack::Utils.parse_nested_query("#{field}=passed")
+    assert_equal "passed", run.reload.result
+  end
+
+  test "a schedule is shown in words" do
+    pb = @project.playbooks.create!(name: "Sweep", body: "Do it.")
+    { "30 7 * * 1" => "Mondays · 07:30", "0 3 * * *" => "daily · 03:00", "0 9 8,22 * *" => "0 9 8,22 * *" }.each do |cron, words|
+      schedule = @project.agent_schedules.create!(prompt: "Go", cron: cron, playbook: pb)
+      get project_playbook_path(@project, pb)
+      assert_select "li span[title='#{cron}']", text: words
+      schedule.destroy!
+    end
+  end
+
   test "updating a run evaluates it" do
     pb = @project.playbooks.create!(name: "Sweep", body: "Do it.")
     run = pb.playbook_runs.create!(result: "pending")

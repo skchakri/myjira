@@ -11,7 +11,7 @@ export default class extends Controller {
     this.dt = new DataTransfer()
     this.urls = []
     this.onKey = (e) => {
-      if (!this.isOpen) return
+      if (!this.isOpen || document.querySelector("dialog[open]")) return
       if (e.key === "Escape") this.close()
       else if (e.key === "Tab") this.trapTab(e)
     }
@@ -21,7 +21,6 @@ export default class extends Controller {
   disconnect() {
     document.removeEventListener("keydown", this.onKey)
     this.revokeUrls()
-    document.body.style.overflow = ""
   }
 
   get isOpen() { return !this.overlayTarget.classList.contains("hidden") }
@@ -31,19 +30,27 @@ export default class extends Controller {
     this.trigger = (e && e.currentTarget) || document.activeElement
     if (e) e.preventDefault()
     this.overlayTarget.classList.remove("hidden")
-    document.body.style.overflow = "hidden"
     if (this.hasAutofocusTarget) requestAnimationFrame(() => this.autofocusTarget.focus())
   }
 
   close(e) {
     if (e) e.preventDefault()
     this.overlayTarget.classList.add("hidden")
-    document.body.style.overflow = ""
     // Restore focus to the trigger if it's still in the DOM (Turbo may have morphed it).
     if (this.trigger && document.contains(this.trigger)) this.trigger.focus()
   }
 
   backdrop(e) { if (e.target === this.overlayTarget) this.close(e) }
+
+  // The board only morphs after a submit, so this controller lives on: start the next item
+  // empty, or it would carry this one's text and files.
+  sent(e) {
+    if (!e.detail.success) return
+    e.target.reset()
+    this.dt = new DataTransfer()
+    this.sync()
+    this.close()
+  }
 
   // The dialog panel inside the overlay (carries role=dialog).
   dialog() { return this.overlayTarget.querySelector("[role=dialog]") || this.overlayTarget }
@@ -141,16 +148,16 @@ export default class extends Controller {
       const url = URL.createObjectURL(file); this.urls.push(url)
       media = `<video src="${url}" class="h-20 w-full object-cover" style="background:#000" muted></video>`
     } else {
-      const glyph = type.startsWith("audio/") ? "♪" : this.ext(file.name)
+      const glyph = type.startsWith("audio/") ? "audio" : this.ext(file.name)
       media = `<div class="h-20 w-full grid place-items-center text-base font-mono" style="background:var(--color-paper-sunk);color:var(--color-ink-soft)">${glyph}</div>`
     }
     const name = this.escape(file.name)
     return `<figure class="relative hair-all rounded overflow-hidden" style="background:var(--color-paper-raised)">
         ${media}
         <button type="button" data-action="item-form#remove" data-index="${i}" aria-label="Remove ${name}"
-                class="absolute top-1 right-1 h-6 w-6 grid place-items-center rounded-full text-xs opacity-85 hover:opacity-100 cursor-pointer"
-                style="background:var(--color-ink);color:var(--color-paper)">✕</button>
-        <figcaption class="px-1.5 py-1 text-[10px] truncate" style="color:var(--color-ink-soft)" title="${name}">${name}</figcaption>
+                class="absolute top-1 right-1 h-6 w-6 grid place-items-center rounded-full text-xs cursor-pointer"
+                style="background:var(--color-ink);color:var(--color-paper)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        <figcaption class="px-1.5 py-1 text-[11px] truncate" style="color:var(--color-ink-soft)" title="${name}">${name}</figcaption>
       </figure>`
   }
 

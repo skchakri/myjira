@@ -38,6 +38,15 @@ class CalendarJob < ApplicationRecord
     ActiveSupport::TimeZone[tz.to_s] || ActiveSupport::TimeZone["UTC"]
   end
 
+  # The date on that clock. The server's own Time.zone.today is already tomorrow in the evening.
+  def self.today = display_zone.today
+
+  # A cron without a zone is on that clock too: "0 9 * * *" is nine in the morning there.
+  def self.parse_cron(text)
+    cron = Fugit.parse_cron(text) if text.present?
+    cron && cron.timezone.nil? ? Fugit.parse_cron("#{text} #{display_zone.tzinfo.name}") : cron
+  end
+
   # Full-set upsert for one synced source. Returns the number of rows kept.
   def self.sync!(source, entries, now: Time.current)
     raise ArgumentError, "unsyncable source #{source}" unless SYNCED_SOURCES.include?(source)
@@ -73,7 +82,7 @@ class CalendarJob < ApplicationRecord
 
   def fugit
     return @fugit if defined?(@fugit)
-    @fugit = (Fugit.parse_cron(cron) if cron.present?)
+    @fugit = self.class.parse_cron(cron)
   end
 
   def source_label = SOURCES.dig(source, :label)

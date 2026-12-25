@@ -17,6 +17,18 @@ class ProjectTest < ActiveSupport::TestCase
     refute_includes Project.clients, p
   end
 
+  test "a blank category is worked out from the repo path, a chosen one is kept" do
+    p = Project.create!(name: "Cat", slug: "cat-proj", repo_path: "/home/kalyan/platform/skchakri/x", category: "")
+    assert_equal "skchakri", p.category
+    p.update!(category: "pyr")
+    assert_equal "pyr", p.category
+    p.update!(repo_path: "/tmp/elsewhere")
+    assert_equal "pyr", p.reload.category
+    p.update!(category: "")
+    assert_equal "other", p.category
+    refute p.update(category: "nonsense")
+  end
+
   test "active and archived scopes partition projects by archived_at" do
     live = Project.create!(name: "Live", slug: "live-proj", repo_path: "/tmp/live", listed: true)
     gone = Project.create!(name: "Gone", slug: "gone-proj", repo_path: "/tmp/gone", listed: true)

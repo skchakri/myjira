@@ -9,7 +9,7 @@ export default class extends Controller {
     const files = Array.from(this.inputTarget.files || [])
     if (!this.hasListTarget) return
     if (files.length) {
-      this.listTarget.textContent = "📎 " + files.map((f) => f.name).join(", ")
+      this.listTarget.textContent = "Attached: " + files.map((f) => f.name).join(", ")
       this.listTarget.classList.remove("hidden")
     } else {
       this.clear()

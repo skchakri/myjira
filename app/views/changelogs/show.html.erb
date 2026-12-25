@@ -1,37 +1,13 @@
 <% content_for :title, "#{@project.name} · What's New" %>
-<% content_for :page_bg, project_page_bg(@project) %>
 
-<!-- ===== Header ===== -->
-<div class="flex items-end justify-between gap-6">
-  <div class="min-w-0">
-    <div class="flex items-center gap-2 eyebrow">
-      <%= link_to "clients", clients_path, class: "hover:text-[color:var(--color-ink)]" %>
-      <span>/</span>
-      <%= link_to @project.name, client_path(@project.slug), class: "hover:text-[color:var(--color-ink)] truncate" %>
-      <span>/</span>
-      <span class="text-[color:var(--color-ink-soft)]">what's new</span>
-    </div>
-    <h1 class="font-display text-[44px] leading-[1.05] tracking-tight mt-1">✨ What's New</h1>
-    <p class="text-[color:var(--color-ink-soft)] text-sm mt-0.5">The latest changes shipped to <%= @project.name %>, in plain language.</p>
-  </div>
-  <div class="shrink-0">
-    <%= link_to "← Board", board_path(@project), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md" %>
-  </div>
-</div>
+<%= project_header @project, :changelog, sub: "The latest changes shipped to #{@project.name}, in plain language." %>
 
 <!-- ===== Entries ===== -->
-<div class="mt-6 space-y-4">
+<div class="space-y-4">
   <% if @entries.empty? %>
-    <%= card do %>
-      <div class="text-center py-10">
-        <div class="text-3xl mb-2" aria-hidden="true">✨</div>
-        <p class="text-sm font-medium text-[color:var(--color-ink)]">No updates yet</p>
-        <p class="text-sm text-[color:var(--color-ink-soft)] mt-1 max-w-md mx-auto">
-          When a change ships and gets a plain-language summary, it shows up here.
-          Add a “What's New blurb” to a Done item to publish it.
-        </p>
-      </div>
-    <% end %>
+    <div class="paper">
+      <%= empty_state "No updates yet", "Add a “What's New blurb” to a Done item and it is published here.", icon: "sparkles" %>
+    </div>
   <% else %>
     <% @entries.each do |entry| %>
       <%= card do %>

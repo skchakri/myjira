@@ -5,12 +5,10 @@
 <% today = days.last&.last.to_f %>
 <% peak_day = days.max_by(&:last)&.first %>
 <div class="wq-costs">
-  <header class="flex flex-wrap items-baseline gap-3">
-    <h1 class="text-xl font-semibold">Work Queue costs</h1>
-    <%= link_to "Back to queue", work_queue_path, class: "wq-link" %>
-    <%= link_to "Routing and budgets", work_queue_settings_path, class: "wq-link" %>
-  </header>
-  <p class="wq-hint mt-1">What the server runner spent on tasks it ran for you. Work done in your own CLI sessions is not counted here, so your real total is higher.</p>
+  <%= page_header "Work Queue costs", crumbs: [["Work Queue", work_queue_path], "costs"],
+        sub: "What the server runner spent on tasks it ran for you. Work done in your own CLI sessions is not counted here, so your real total is higher." do %>
+    <%= link_to "Routing and budgets", work_queue_settings_path, class: "btn btn-secondary" %>
+  <% end %>
 
   <dl class="wq-cost-tiles">
     <div><dt>All time</dt><dd><%= wq_money(@costs.total) %></dd></div>
@@ -41,8 +39,8 @@
     <div class="wq-cost-grid">
       <section class="wq-box" aria-labelledby="wq-cost-proj-h">
         <h2 id="wq-cost-proj-h" class="wq-eyebrow">Per project</h2>
-        <table class="wq-table">
-          <thead><tr><th>Project</th><th class="wq-num">Tasks</th><th class="wq-num">Today</th><th class="wq-num">Last <%= days.size %> days</th><th class="wq-num">All time</th><th>Daily budget</th></tr></thead>
+        <div class="table-wrap"><table class="wq-table">
+          <thead><tr><th scope="col">Project</th><th scope="col" class="wq-num">Tasks</th><th scope="col" class="wq-num">Today</th><th scope="col" class="wq-num">Last <%= days.size %> days</th><th scope="col" class="wq-num">All time</th><th scope="col">Daily budget</th></tr></thead>
           <tbody>
             <% @costs.projects.each do |row| %>
               <% budget = @budgets[row[:slug]] %>
@@ -63,13 +61,13 @@
               </tr>
             <% end %>
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       <section class="wq-box" aria-labelledby="wq-cost-mix-h">
         <h2 id="wq-cost-mix-h" class="wq-eyebrow">Per phase and model</h2>
-        <table class="wq-table">
-          <thead><tr><th>Phase</th><th>Model</th><th class="wq-num">Cost</th><th class="wq-num">Share</th></tr></thead>
+        <div class="table-wrap"><table class="wq-table">
+          <thead><tr><th scope="col">Phase</th><th scope="col">Model</th><th scope="col" class="wq-num">Cost</th><th scope="col" class="wq-num">Share</th></tr></thead>
           <tbody>
             <% @costs.mix.each do |row| %>
               <tr>
@@ -80,14 +78,14 @@
               </tr>
             <% end %>
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
 
     <section class="wq-box mt-4" aria-labelledby="wq-cost-top-h">
       <h2 id="wq-cost-top-h" class="wq-eyebrow">Most expensive tasks</h2>
-      <table class="wq-table">
-        <thead><tr><th>Task</th><th>Project</th><th class="wq-num">Cost</th></tr></thead>
+      <div class="table-wrap"><table class="wq-table">
+        <thead><tr><th scope="col">Task</th><th scope="col">Project</th><th scope="col" class="wq-num">Cost</th></tr></thead>
         <tbody>
           <% @costs.top.each do |row| %>
             <% item = @store.find("#{row[:slug]}:#{row[:n]}") %>
@@ -98,7 +96,7 @@
             </tr>
           <% end %>
         </tbody>
-      </table>
+      </table></div>
     </section>
   <% end %>
 </div>

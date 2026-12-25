@@ -1,45 +1,36 @@
 <% content_for :title, @task.title %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <%= turbo_stream_from [@task, :activity] %>
-
 <%= turbo_stream_from [@task, :worklog] %>
 
-<div class="flex items-baseline justify-between mb-4">
-  <div>
-    <div class="text-xs text-[color:var(--color-ink-soft)] font-mono">
-      <%= link_to @project.name, @project, class: "hover:underline" %> /
-      task · <%= @task.id.first(8) %>
-    </div>
-    <h1 class="text-2xl font-semibold tracking-tight text-[color:var(--color-ink)]"><%= @task.title %></h1>
-    <div class="mt-2 flex items-center gap-2">
-      <%= status_pill(@task.status) %>
-      <% if @task.over_budget? %><%= over_budget_badge %><% end %>
-      <span class="text-xs text-[color:var(--color-ink-soft)]">priority: <%= @task.priority %></span>
-      <% if @task.environment %><span class="text-xs font-mono text-[color:var(--color-ink-soft)]">env: <%= @task.environment.name %></span><% end %>
-      <% if @task.labels.present? %>
-        <% @task.labels.each do |l| %><span class="pill pill-quiet font-mono !py-0 !px-1.5 !text-[10px]"><%= l %></span><% end %>
-      <% end %>
-      <% if @task.external_ref.present? %>
-        <% if safe_external_url(@task.external_url) %>
-          <%= link_to "#{@task.external_ref} ↗", safe_external_url(@task.external_url), target: "_blank", rel: "noopener", title: "View in Jira", class: "text-xs font-mono text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] underline decoration-dotted" %>
-        <% else %>
-          <span class="text-xs font-mono text-[color:var(--color-ink-soft)]"><%= @task.external_ref %></span>
-        <% end %>
-      <% end %>
-    </div>
-  </div>
-  <div class="flex items-center gap-2">
-    <%= form_with url: board_item_path(@project, @task), method: :patch, scope: :task,
-          data: { controller: "auto-submit" }, class: "flex items-center" do |f| %>
-      <%= hidden_field_tag :return_to, "task" %>
-      <%= f.select :board_state,
-            options_for_select(Task::BOARD_STATES.map { |s| [Task::BOARD_STATE_LABELS[s], s] }, @task.board_state),
-            {}, { data: { action: "change->auto-submit#submit" }, "aria-label": "Board status",
-                  class: "text-sm border border-[color:var(--color-hair)] rounded-md px-2 py-1.5 text-[color:var(--color-ink-soft)]" } %>
+<% meta = capture do %>
+  <%= status_pill(@task.status) %>
+  <% if @task.over_budget? %><%= over_budget_badge %><% end %>
+  <span>priority: <%= @task.priority %></span>
+  <% if @task.environment %><span class="font-mono">env: <%= @task.environment.name %></span><% end %>
+  <% if @task.labels.present? %>
+    <% @task.labels.each do |l| %><span class="pill pill-quiet"><%= l %></span><% end %>
+  <% end %>
+  <% if @task.external_ref.present? %>
+    <% if safe_external_url(@task.external_url) %>
+      <%= link_to icon_text("external", @task.external_ref, size: 12, trailing: true), safe_external_url(@task.external_url), target: "_blank", rel: "noopener", title: "View in Jira",
+            class: "inline-flex min-h-6 items-center gap-1 font-mono underline decoration-dotted hover:text-[color:var(--color-ink)]" %>
+    <% else %>
+      <span class="font-mono break-all"><%= @task.external_ref %></span>
     <% end %>
-    <%= link_to "Edit", edit_project_task_path(@project, @task), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md" %>
-    <%= link_to "+ Follow-up", new_project_task_follow_up_path(@project, @task), class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-fail-ink)] hover:bg-[color:var(--color-fail-ink)] px-3 py-1.5 rounded-md" %>
-  </div>
-</div>
+  <% end %>
+<% end %>
+<%= page_header @task.title, crumbs: project_crumbs(@project, ["Tasks", project_path(@project)], @task.id.first(8)), meta: meta do %>
+  <%= form_with url: board_item_path(@project, @task), method: :patch, scope: :task,
+        data: { controller: "auto-submit" }, class: "flex items-center" do |f| %>
+    <%= hidden_field_tag :return_to, "task", id: nil %>
+    <%= f.select :board_state,
+          options_for_select(Task::BOARD_STATES.map { |s| [Task::BOARD_STATE_LABELS[s], s] }, @task.board_state),
+          {}, { data: { action: "change->auto-submit#submit" }, "aria-label": "Board status", class: "text-sm" } %>
+  <% end %>
+  <%= link_to icon_text("flag", "Follow-up"), new_project_task_follow_up_path(@project, @task), class: "btn btn-secondary" %>
+  <%= link_to icon_text("pencil", "Edit"), edit_project_task_path(@project, @task), class: "btn btn-secondary" %>
+<% end %>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
   <div class="lg:col-span-2 space-y-4">
@@ -66,7 +57,7 @@
             <li class="flex items-center justify-between gap-2">
               <span class="text-sm text-[color:var(--color-ink)]"><%= child.title %></span>
               <%= button_to "Unmerge", board_item_unmerge_path(@project, child), method: :post,
-                    class: "text-xs border border-[color:var(--color-hair)] px-2 py-1 rounded text-[color:var(--color-ink-soft)] cursor-pointer" %>
+                    class: "btn btn-secondary btn-sm" %>
             </li>
           <% end %>
         </ul>
@@ -82,9 +73,9 @@
     <% end %>
 
     <%= card title: "Plan & direction" do %>
-      <div class="flex items-center gap-2 mb-3">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
         <%= board_state_pill(@task.board_state) %>
-        <span class="pill pill-accent"><%= agent_role_label(@task.agent_role) %></span>
+        <% if @task.agent_role != "unassigned" %><span class="pill pill-accent"><%= agent_role_label(@task.agent_role) %></span><% end %>
         <% if @task.plan_updated_at %>
           <span class="ml-auto text-[11px] text-[color:var(--color-ink-faint)]" title="<%= format_time(@task.plan_updated_at) %>">plan updated <%= ago(@task.plan_updated_at) %></span>
         <% end %>
@@ -92,7 +83,7 @@
       <% if @task.plan.present? %>
         <%= markdown(@task.plan) %>
       <% else %>
-        <p class="text-sm text-[color:var(--color-ink-soft)]">No plan yet. The planning agent writes one when it picks this item up.</p>
+        <%= empty_state "No plan yet", "The planning agent writes one when it picks this item up.", icon: "plan", compact: true %>
       <% end %>
 
       <% if @task.agent_notes.present? %>
@@ -104,8 +95,7 @@
 
       <% if @task.session_conversation.present? %>
         <div class="mt-4 pt-3 hair-t">
-          <%= link_to "↗ Watch live session", conversation_path(@task.session_conversation),
-                class: "text-sm font-medium text-[color:var(--color-amber-ink)] hover:text-[color:var(--color-amber-ink-hover)]" %>
+          <%= link_to icon_text("terminal", "Watch live session"), conversation_path(@task.session_conversation), class: "btn btn-secondary btn-sm" %>
         </div>
       <% end %>
     <% end %>
@@ -125,13 +115,13 @@
         <%= link_to "What's New", project_changelog_path(@project), class: "underline decoration-dotted hover:text-[color:var(--color-ink)]" %> feed.
       </p>
       <%= form_with url: board_item_path(@project, @task), method: :patch, scope: :task, class: "space-y-2" do |f| %>
-        <%= hidden_field_tag :return_to, "task" %>
+        <%= hidden_field_tag :return_to, "task", id: nil %>
         <%= f.text_area :changelog_summary, value: @task.changelog_summary, rows: 3,
               placeholder: "e.g. You can now see a “What's New” feed for each project, explaining recent changes in plain language.",
               "aria-label": "What's New blurb",
-              class: "w-full text-sm border border-[color:var(--color-hair)] rounded-md px-3 py-2" %>
+              class: "w-full text-sm" %>
         <div class="text-right">
-          <%= f.submit "Save blurb", class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md cursor-pointer" %>
+          <%= f.submit "Save blurb", class: "btn btn-secondary" %>
         </div>
       <% end %>
     <% end %>
@@ -157,9 +147,9 @@
       <%= form_with url: board_item_comments_path(@project, @task), method: :post, class: "space-y-2" do %>
         <%= text_area_tag "comment[body]", nil, rows: 2, placeholder: "Add a comment… (e.g. why you're moving this back to Pending)",
               "aria-label": "Add a comment",
-              class: "w-full text-sm border border-[color:var(--color-hair)] rounded-md px-3 py-2" %>
+              class: "w-full text-sm" %>
         <div class="text-right">
-          <%= submit_tag "Post", class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md cursor-pointer" %>
+          <%= submit_tag "Post comment", class: "btn btn-secondary" %>
         </div>
       <% end %>
     <% end %>
@@ -229,19 +219,19 @@
         <%= form_with url: trigger_project_agent_path(@project, agents.first), method: :post, class: "space-y-2" do |f| %>
           <%= hidden_field_tag :task_id, @task.id %>
           <%= select_tag :agent_id,
-                options_for_select(agents.map { |a| ["#{a.glyph} #{a.name}", a.id] }),
+                options_for_select(agents.map { |a| [a.name, a.id] }),
                 "aria-label": "Choose an agent to run",
-                class: "w-full text-sm bg-[color:var(--color-paper-raised)] hair-all rounded-md px-2 py-1.5 text-[color:var(--color-ink)] outline-none focus:border-[color:var(--color-amber-ink)]" %>
+                class: "w-full text-sm" %>
           <%= f.text_area :task, rows: 2,
-                placeholder: "What should it do? (optional — defaults to this item's title + description)",
-                class: "w-full text-sm bg-[color:var(--color-paper-raised)] hair-all rounded-md px-2 py-1.5 text-[color:var(--color-ink)] placeholder-[color:var(--color-ink-faint)] outline-none focus:border-[color:var(--color-amber-ink)] resize-y" %>
-          <div class="flex items-center gap-1.5">
+                placeholder: "What should it do? Leave blank to use this item's title and description.", "aria-label": "What the agent should do (optional)",
+                class: "w-full text-sm resize-y" %>
+          <div class="flex flex-wrap items-center gap-1.5">
             <%= select_tag :permission_mode,
                   options_for_select(SessionLaunch::PERMISSION_MODES.map { |m| [m, m] }, "bypassPermissions"),
                   "aria-label": "Permission mode",
                   title: "bypassPermissions runs the agent hands-off; pick a safer mode to approve actions yourself in the tmux window.",
-                  class: "text-xs bg-[color:var(--color-paper-raised)] hair-all rounded-md px-1.5 py-1 outline-none" %>
-            <%= f.submit "Run", class: "ml-auto text-sm text-white bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md cursor-pointer" %>
+                  class: "min-w-0 !py-1 text-xs" %>
+            <%= f.submit "Run agent", class: "btn btn-secondary ml-auto" %>
           </div>
         <% end %>
       <% else %>
@@ -258,9 +248,9 @@
             <li>
               <div class="flex items-center gap-2">
                 <%= severity_pill(f.severity) %>
-                <span class="text-sm text-[color:var(--color-ink)] truncate"><%= f.title %></span>
+                <%= link_to f.title, edit_project_follow_up_task_path(@project, f), class: "min-w-0 text-sm text-[color:var(--color-ink)] hover:text-[color:var(--color-amber-ink)] line-clamp-2" %>
               </div>
-              <% if f.description.present? %><p class="text-xs text-[color:var(--color-ink-soft)] mt-1 line-clamp-2"><%= f.description %></p><% end %>
+              <% if f.description.present? %><p class="text-xs text-[color:var(--color-ink-soft)] mt-1 line-clamp-2"><%= preview(f.description) %></p><% end %>
               <div class="text-xs text-[color:var(--color-ink-faint)] mt-1"><%= f.kind %> · <%= status_pill(f.status) %></div>
             </li>
           <% end %>

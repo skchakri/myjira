@@ -1,0 +1,19 @@
+<%# locals: id (unique per use, for the gradients), size %>
+<svg width="<%= size %>" height="<%= size %>" class="shrink-0" viewBox="0 0 512 512" aria-hidden="true">
+  <defs>
+    <linearGradient id="<%= id %>-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1A1814"/><stop offset="1" stop-color="#4A463E"/>
+    </linearGradient>
+    <linearGradient id="<%= id %>-ck" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E0A570"/><stop offset="1" stop-color="#B8502A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#<%= id %>-bg)"/>
+  <rect x="136" y="176" width="40"  height="40"  rx="10" fill="#F7F4ED" fill-opacity="0.18"/>
+  <rect x="200" y="184" width="176" height="24" rx="12" fill="#F7F4ED" fill-opacity="0.55"/>
+  <rect x="136" y="240" width="40"  height="40"  rx="10" fill="#F7F4ED" fill-opacity="0.18"/>
+  <rect x="200" y="248" width="140" height="24" rx="12" fill="#F7F4ED" fill-opacity="0.42"/>
+  <rect x="136" y="304" width="40"  height="40"  rx="10" fill="#F7F4ED" fill-opacity="0.18"/>
+  <rect x="200" y="312" width="160" height="24" rx="12" fill="#F7F4ED" fill-opacity="0.32"/>
+  <path d="M148 194 l18 18 l30 -34" fill="none" stroke="url(#<%= id %>-ck)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

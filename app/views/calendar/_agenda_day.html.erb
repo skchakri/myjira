@@ -1,0 +1,6 @@
+<div class="paper p-3">
+  <h3 class="eyebrow mb-2 <%= "text-[color:var(--color-amber-ink)]" if day == @today %>"><%= day.strftime("%a %b %-d") %><%= " · today" if day == @today %></h3>
+  <div class="flex flex-col gap-1.5">
+    <%= render partial: "calendar/chip", collection: @by_day[day], as: :occ %>
+  </div>
+</div>

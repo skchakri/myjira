@@ -1,21 +1,11 @@
 <% content_for :title, @plan.title %>
 
-<div class="flex items-baseline justify-between mb-4">
-  <div>
-    <div class="text-xs text-[color:var(--color-ink-faint)] font-mono"><%= link_to @project.name, @project, class: "hover:underline" %> / test plan</div>
-    <h1 class="text-2xl font-semibold tracking-tight text-[color:var(--color-ink)]"><%= @plan.title %></h1>
-    <div class="mt-2 flex items-center gap-2">
-      <%= status_pill(@plan.status) %>
-      <span class="text-xs text-[color:var(--color-ink-faint)]"><%= pluralize(@cases.size, "case") %></span>
-      <span class="text-xs text-[color:var(--color-ink-faint)]"><%= pluralize(@plan.tasks.count, "task") %></span>
-    </div>
-  </div>
-  <div class="flex items-center gap-2">
-    <%= link_to "Edit plan", edit_project_test_plan_path(@project, @plan), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md" %>
-    <%= link_to "+ Test case", new_project_test_plan_test_case_path(@project, @plan), class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md" %>
-    <%= link_to "▶ Start run", new_project_test_plan_test_run_path(@project, @plan), class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md" %>
-  </div>
-</div>
+<%= page_header @plan.title, crumbs: project_crumbs(@project, ["Test plans", project_test_plans_path(@project)], "plan"),
+      meta: safe_join([status_pill(@plan.status), tag.span(pluralize(@cases.size, "case")), tag.span(pluralize(@plan.tasks.count, "task"))]) do %>
+  <%= link_to "Edit plan", edit_project_test_plan_path(@project, @plan), class: "btn btn-secondary" %>
+  <%= link_to icon_text("plus", "Test case"), new_project_test_plan_test_case_path(@project, @plan), class: "btn btn-secondary" %>
+  <%= link_to icon_text("play", "Start run", size: 13), new_project_test_plan_test_run_path(@project, @plan), class: "btn btn-primary" %>
+<% end %>
 
 <% if @plan.description.present? %>
   <%= card title: "Plan description" do %>
@@ -27,8 +17,9 @@
   <div class="lg:col-span-2">
     <%= card title: "Test cases" do %>
       <% if @cases.empty? %>
-        <p class="text-sm text-[color:var(--color-ink-faint)]">No cases yet. Claude CLI can bulk-upload them via
-          <code class="font-mono text-xs bg-[color:var(--color-paper-sunk)] px-1 rounded">POST /api/v1/projects/<%= @project.slug %>/test_plans/<%= @plan.id %>/test_cases/bulk</code>.</p>
+        <%= empty_state "No cases yet", safe_join(["Add them one at a time, or let Claude upload them all at once:", tag.pre("POST /api/v1/projects/#{@project.slug}/test_plans/#{@plan.id}/test_cases/bulk")]), icon: "list-checks", compact: true do %>
+          <%= link_to icon_text("plus", "Test case"), new_project_test_plan_test_case_path(@project, @plan), class: "btn btn-secondary" %>
+        <% end %>
       <% else %>
         <ol class="space-y-3">
           <% @cases.each do |c| %>
@@ -39,19 +30,19 @@
                   <div class="text-sm font-medium text-[color:var(--color-ink)]"><%= c.title %></div>
                   <% if c.steps.present? %>
                     <details class="mt-2 text-sm text-[color:var(--color-ink-soft)]">
-                      <summary class="cursor-pointer text-xs text-[color:var(--color-ink-faint)]">Steps</summary>
+                      <summary class="inline-flex min-h-6 cursor-pointer items-center gap-1 text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"><%= icon("chevron-right", size: 12, class: "fold-car") %>Steps</summary>
                       <pre class="mt-1 whitespace-pre-wrap font-mono text-xs"><%= c.steps %></pre>
                     </details>
                   <% end %>
                   <% if c.expected_result.present? %>
                     <details class="mt-1 text-sm text-[color:var(--color-ink-soft)]">
-                      <summary class="cursor-pointer text-xs text-[color:var(--color-ink-faint)]">Expected result</summary>
+                      <summary class="inline-flex min-h-6 cursor-pointer items-center gap-1 text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"><%= icon("chevron-right", size: 12, class: "fold-car") %>Expected result</summary>
                       <pre class="mt-1 whitespace-pre-wrap font-mono text-xs"><%= c.expected_result %></pre>
                     </details>
                   <% end %>
                   <% if c.api_call.present? %>
                     <details class="mt-1 text-sm text-[color:var(--color-ink-soft)]">
-                      <summary class="cursor-pointer text-xs text-[color:var(--color-ink-faint)]">API call / browser instruction</summary>
+                      <summary class="inline-flex min-h-6 cursor-pointer items-center gap-1 text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"><%= icon("chevron-right", size: 12, class: "fold-car") %>API call / browser instruction</summary>
                       <pre class="mt-1 whitespace-pre-wrap font-mono text-xs bg-[color:var(--color-ink)] text-[color:var(--color-paper)] rounded p-2"><%= c.api_call %></pre>
                     </details>
                   <% end %>
@@ -60,7 +51,7 @@
                   <% if c.task %>
                     <%= link_to c.task.title.truncate(30), [@project, c.task], class: "text-xs text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-ink)]" %>
                   <% end %>
-                  <%= link_to "Edit", edit_project_test_plan_test_case_path(@project, @plan, c), class: "text-xs text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-ink)]" %>
+                  <%= link_to "Edit", edit_project_test_plan_test_case_path(@project, @plan, c), class: "btn btn-quiet btn-sm", "aria-label": "Edit case #{c.position}: #{c.title}" %>
                 </div>
               </div>
             </li>

@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Submit the form this controller is attached to whenever an input fires its
 // action (e.g. a status <select> or autopilot toggle changing). Used for the
-// board's inline edits, which respond 204 + a refresh broadcast.
+// board's inline edits, which send this tab back to its page (it morphs) and refresh the others.
 //
 // Guards against a double-submit race: the <select>/toggle stays interactive
 // during the Turbo round-trip, so a second `change` could fire a second PATCH

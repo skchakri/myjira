@@ -1,34 +1,20 @@
-<% content_for :title, @project ? "#{@project.name} · sessions" : "Conversations" %>
-<% content_for :page_bg, project_page_bg(@project) if @project %>
+<% content_for :title, @project ? "#{@project.name} · Sessions" : "Conversations" %>
 
-<div class="flex items-baseline justify-between mb-1">
-  <div>
-    <div class="eyebrow">Claude CLI history</div>
-    <h1 class="text-2xl font-semibold tracking-tight text-[color:var(--color-ink)]">
-      <%= @project ? "#{@project.name} · sessions" : "Conversations" %>
-    </h1>
-  </div>
-  <div class="flex items-center gap-3">
-    <% if @project %>
-      <span class="conv-group-head relative inline-flex items-center"><%= render "folder_gear", project: @project %></span>
-      <%= render "session_launches/new_button", project: @project %>
-    <% else %>
-      <div class="flex gap-1">
-        <%= link_to "By folder", conversations_path,
-              class: "pill #{@view == :grouped ? 'pill-accent' : 'pill-quiet'}" %>
-        <%= link_to "Newest", conversations_path(view: "flat"),
-              class: "pill #{@view == :flat ? 'pill-accent' : 'pill-quiet'}" %>
-      </div>
-      <span class="text-xs text-[color:var(--color-ink-faint)] tabular"><%= pluralize(conversations_total, "session") %></span>
-    <% end %>
-  </div>
-</div>
-
-<p class="text-sm text-[color:var(--color-ink-soft)] mb-4 max-w-2xl">
-  Every Claude CLI session — your prompts, Claude's replies, and the actions it took —
-  captured turn-by-turn. <strong>Grouped by client, newest first.</strong> Each folder has its own
-  colour; click the ⚙ to recolour it.
-</p>
+<% intro = "Every Claude session, turn by turn: your prompts, the replies, and what Claude did." %>
+<% if @project %>
+  <%= project_header @project, :sessions, sub: intro do %>
+    <span class="conv-group-head relative inline-flex items-center"><%= render "folder_gear", project: @project %></span>
+    <%= render "session_launches/new_button", project: @project, primary: true %>
+  <% end %>
+<% else %>
+  <%= page_header "Conversations", sub: intro do %>
+    <span class="text-xs text-[color:var(--color-ink-faint)] tabular"><%= pluralize(conversations_total, "session") %></span>
+    <nav class="chips" aria-label="Arrange sessions">
+      <%= link_to "By folder", conversations_path, class: "chip", "aria-current": ("page" if @view == :grouped) %>
+      <%= link_to "Newest first", conversations_path(view: "flat"), class: "chip", "aria-current": ("page" if @view == :flat) %>
+    </nav>
+  <% end %>
+<% end %>
 
 <% if @project %>
   <%= render "agents/strip", project: @project %>
@@ -58,20 +44,12 @@
 <% if @view == :grouped %>
   <%# ---- Default: grouped by folder, a page of folders at a time ---- %>
   <% if @groups.empty? %>
-    <%= card do %>
-      <div class="py-10 text-center text-sm text-[color:var(--color-ink-faint)]">
-        No conversations captured yet. They appear here automatically as you work in any project.
-      </div>
-    <% end %>
+    <div class="paper"><%= empty_state "No conversations captured yet", "They appear here by themselves as you use Claude in any project.", icon: "terminal" %></div>
   <% else %>
     <%= render "group_sections" %>
   <% end %>
 <% elsif @conversations.empty? %>
-  <%= card do %>
-    <div class="py-10 text-center text-sm text-[color:var(--color-ink-faint)]">
-      <%= @project ? "No sessions captured for this project yet." : "No sessions captured yet." %>
-    </div>
-  <% end %>
+  <div class="paper"><%= empty_state @project ? "No sessions in this project yet" : "No sessions captured yet", "They appear here by themselves as you use Claude.", icon: "terminal" %></div>
 <% else %>
   <%# ---- Flat (Newest), or a single project's sessions ---- %>
   <% if @project&.branches.present? %>
@@ -80,14 +58,14 @@
         <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-1.5">
           <% @project.branches.first(12).each do |b| %>
             <li class="flex items-baseline gap-2 text-sm min-w-0">
-              <span class="font-mono text-[color:var(--color-ink)] shrink-0">⎇ <%= b["name"] %></span>
+              <span class="inline-flex min-w-0 shrink items-center gap-1 truncate font-mono text-[color:var(--color-ink)]" title="<%= b["name"] %>"><%= icon_text("branch", b["name"], size: 12) %></span>
               <span class="text-[11px] text-[color:var(--color-ink-faint)] truncate flex-1"><%= b["subject"] %></span>
               <span class="text-[11px] text-[color:var(--color-ink-faint)] tabular shrink-0"><%= b["rel"] %></span>
             </li>
           <% end %>
         </ul>
         <% if @project.branches_synced_at %>
-          <p class="mt-2.5 text-[10.5px] text-[color:var(--color-ink-faint)]">synced <%= ago(@project.branches_synced_at) %></p>
+          <p class="mt-2.5 text-[11px] text-[color:var(--color-ink-faint)]">Read from git <%= ago(@project.branches_synced_at) %></p>
         <% end %>
       <% end %>
     </div>

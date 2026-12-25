@@ -332,7 +332,7 @@ module WorkQueue
     # used up it raises without calling GitHub at all.
     def api(path)
       if (till = self.class.paused_until)
-        raise Unavailable, "GitHub rate limit used up until #{till.strftime('%H:%M')}"
+        raise Unavailable, "GitHub rate limit used up until #{till.in_time_zone(CalendarJob.display_zone).strftime('%H:%M')}"
       end
 
       out, ok, err = @runner.call("api", path)

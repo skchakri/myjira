@@ -1,41 +1,40 @@
 <%# One page of folders in the grouped hub, then the next page's lazy frame. %>
-<div class="space-y-6">
+<div class="space-y-8">
   <% @groups.each do |project, total, preview| %>
-    <% color = project_color(project) %>
-    <section class="conv-group">
-      <div class="conv-group-head relative flex items-center gap-2 mb-2 pb-1.5 hair-b">
-        <span class="h-3 w-3 rounded-full shrink-0" style="background:<%= color %>;"></span>
-        <%= link_to project.name, project_conversations_path(project),
-              class: "text-sm font-semibold hover:underline", style: "color:#{color};" %>
-        <span class="text-[11px] text-[color:var(--color-ink-faint)] tabular"><%= total %></span>
-        <%= render "session_launches/new_button", project: project %>
-        <%= render "agents/new_button", project: project, compact: true %>
-        <%= render "folder_gear", project: project %>
+    <section class="conv-group" style="--folder:<%= project_color(project) %>">
+      <div class="conv-group-head relative mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 hair-b">
+        <span class="h-3 w-3 shrink-0 rounded-full" style="background:var(--folder)" aria-hidden="true"></span>
+        <h2 class="min-w-0 truncate text-sm font-semibold"><%= link_to project.name, project_conversations_path(project), class: "folder-ink inline-flex min-h-6 items-center hover:underline" %></h2>
+        <span class="text-[11px] text-[color:var(--color-ink-faint)] tabular" title="<%= pluralize(total, "session") %>"><%= total %></span>
+        <span class="ml-auto flex items-center gap-1">
+          <%= render "session_launches/new_button", project: project %>
+          <%= render "agents/new_button", project: project, compact: true %>
+          <%= render "folder_gear", project: project %>
+        </span>
       </div>
       <% if project.branches.present? %>
-        <div class="flex items-center flex-wrap gap-1.5 mb-2.5 -mt-0.5">
-          <span class="text-[10px] uppercase tracking-wide text-[color:var(--color-ink-faint)]">branches</span>
+        <div class="mb-2 flex flex-wrap items-center gap-1.5">
+          <span class="text-xs text-[color:var(--color-ink-faint)]">Branches</span>
           <% project.branches.first(6).each do |b| %>
-            <span class="pill pill-quiet !py-0 !px-1.5 font-mono" title="<%= [b['subject'], b['rel']].compact.join(' · ') %>">⎇ <%= b["name"] %></span>
+            <span class="pill pill-quiet max-w-full font-mono" title="<%= [ b["name"], b["subject"], b["rel"] ].compact.join(" · ") %>"><%= icon("branch", size: 11) %><span class="truncate"><%= b["name"] %></span></span>
           <% end %>
-          <%= link_to "all →", project_conversations_path(project),
-                class: "text-[10.5px] text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-ink)]" %>
+          <% if project.branches.size > 6 %>
+            <%= link_to "All #{project.branches.size}", project_conversations_path(project), class: "inline-flex min-h-6 items-center text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]", "aria-label": "All #{project.branches.size} branches of #{project.name}" %>
+          <% end %>
         </div>
       <% end %>
       <%# The agent pills (a launch form each, ~60 per folder) load only when the disclosure is opened. %>
       <%= render "agents/strip", project: project, collapsed: true, lazy_count: @agent_counts[project.id].to_i %>
       <%= render "mcp_servers/strip", project: project, collapsed: true %>
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
+      <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
         <% preview.each do |c| %>
           <%= render "conversation_card", c: c, show_folder: false, show_gear: false %>
         <% end %>
       </div>
       <% if total > preview.size %>
-        <div class="mt-2 text-xs">
-          <%= link_to "View all #{total} sessions in #{project.name} →",
-                project_conversations_path(project),
-                class: "text-[color:var(--color-ink-faint)] hover:text-[color:var(--color-ink)]" %>
-        </div>
+        <%= link_to icon_text("arrow-right", "All #{total} sessions in #{project.name}", size: 13, trailing: true),
+              project_conversations_path(project),
+              class: "mt-2 inline-flex min-h-6 items-center gap-1 text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]" %>
       <% end %>
     </section>
   <% end %>

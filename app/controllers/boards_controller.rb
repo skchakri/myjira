@@ -69,7 +69,7 @@ class BoardsController < ApplicationController
     if params[:return_to] == "task"
       redirect_to [@project, @task], notice: "Status updated."
     else
-      head :no_content
+      show_result
     end
   end
 
@@ -251,13 +251,13 @@ class BoardsController < ApplicationController
     redirect_back fallback_location: [@project, @task], notice: "Unmerged — back on the board."
   end
 
-  # Plan + PR modals rendered into the #board_modal turbo-frame.
+  # Plan + PR open in the board's dialog (the #board_modal turbo-frame).
   def plan
-    render partial: "boards/plan_modal", locals: { project: @project, task: @task }
+    render_dialog "plan"
   end
 
   def pr
-    render partial: "boards/pr_modal", locals: { project: @project, task: @task }
+    render_dialog "pr"
   end
 
   # Apply the instant-triage suggestion chips to the task's actual fields.
@@ -284,7 +284,7 @@ class BoardsController < ApplicationController
   def dismiss_triage_suggestion
     @task.update!(triage_suggestion: nil)
     refresh_board!
-    head :no_content
+    show_result
   end
 
   # Manually advance this project's pipeline by one step now (without waiting for
@@ -299,11 +299,11 @@ class BoardsController < ApplicationController
   end
 
   # Per-project autopilot controls (enable, pause, daily cap). Auto-submitted
-  # inline; the board morphs from the refresh broadcast, so no redirect.
+  # inline, like the status dropdown.
   def autopilot
     @project.update!(autopilot_params)
     refresh_board!
-    head :no_content
+    show_result
   end
 
   # Global kill switch.
@@ -353,6 +353,21 @@ class BoardsController < ApplicationController
 
   def refresh_board!
     Turbo::StreamsChannel.broadcast_refresh_to([@project, :board])
+  end
+
+  # Turbo ignores a refresh broadcast in the tab that caused it, so that tab is sent
+  # back to the page it was on (board, kanban or review queue), which morphs in place.
+  def show_result
+    redirect_back_or_to board_path(@project)
+  end
+
+  # A plan or PR link opened by itself (a new tab, a bookmark) lands on the board with the dialog up.
+  def render_dialog(name)
+    if turbo_frame_request?
+      render partial: "boards/#{name}_modal", locals: { project: @project, task: @task }
+    else
+      redirect_to board_path(@project), flash: { open: request.path }
+    end
   end
 
   # Open the freshly-queued session's transcript so the user can watch it run —

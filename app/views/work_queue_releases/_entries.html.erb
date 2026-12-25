@@ -11,7 +11,7 @@
           <a class="wq-link" href="<%= item.pr %>" target="_blank" rel="noopener">#<%= item.pr_number %></a>
           <% if entry.bundle_root && entry.bundle_root.to_i != item.n %><span class="wq-hint">bundle of task <%= entry.bundle_root %></span><% end %>
         </td>
-        <td class="wq-mono" title="<%= entry.merged_at&.strftime('%Y-%m-%d %H:%M %Z') %>"><%= entry.merged_at ? "#{time_ago_in_words(entry.merged_at)} ago" : "unknown" %></td>
+        <td class="wq-mono" title="<%= format_time(entry.merged_at) %>"><%= entry.merged_at ? "#{time_ago_in_words(entry.merged_at)} ago" : "unknown" %></td>
         <td>
           <% case entry.state
              when "deploying" %><span class="wq-pill wq-pill-run">Deploying</span>

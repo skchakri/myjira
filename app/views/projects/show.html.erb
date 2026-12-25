@@ -1,80 +1,41 @@
 <% content_for :title, @project.name %>
-<% content_for :page_bg, project_page_bg(@project) %>
 
 <%# Sections with nothing in them fold into one "More" disclosure at the bottom (nothing is removed). %>
 <% folded = [] %>
 <% has_playbooks = @project.playbooks.exists? %>
-<div class="flex items-baseline justify-between mb-6">
-  <div>
-    <div class="text-xs text-[color:var(--color-ink-soft)] font-mono"><%= @project.slug %></div>
-    <h1 class="text-2xl font-semibold tracking-tight text-[color:var(--color-ink)]">
-      <%= @project.name %>
-      <% if @project.archived? %>
-        <span class="align-middle ml-1 pill pill-quiet">Archived</span>
-      <% end %>
-    </h1>
-    <% if @project.description.present? %>
-      <p class="mt-1 text-sm text-[color:var(--color-ink-soft)] max-w-2xl"><%= @project.description %></p>
-    <% end %>
-  </div>
-  <div class="flex items-center gap-2">
-    <%= link_to "▦ Board", board_path(@project), class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md" %>
-    <%= link_to "✨ What's New", project_changelog_path(@project), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md" %>
-    <%= link_to "Documents", project_documents_path(@project), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md" %>
-    <%= link_to "Edit", edit_project_path(@project), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md" %>
-    <% if @project.archived? %>
-      <%= button_to "Unarchive", unarchive_project_path(@project), method: :patch, form_class: "inline", class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md cursor-pointer" %>
-    <% else %>
-      <%= button_to "Archive", archive_project_path(@project), method: :patch, form_class: "inline", class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md cursor-pointer" %>
-    <% end %>
-    <%= link_to "+ Task", new_project_task_path(@project), class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md" %>
-    <% if has_playbooks %>
-      <%= link_to "Playbooks", project_playbooks_path(@project), class: "text-sm text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)] px-3 py-1.5 border border-[color:var(--color-hair)] rounded-md" %>
-    <% end %>
-    <% if @plans.any? %>
-      <%= link_to "+ Test plan", new_project_test_plan_path(@project), class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-ink-hover)] px-3 py-1.5 rounded-md" %>
-    <% end %>
-  </div>
-</div>
+<%= project_header @project, :tasks, sub: @project.description do %>
+  <%= link_to "Edit project", edit_project_path(@project), class: "btn btn-secondary" %>
+  <% if @project.archived? %>
+    <%= button_to "Unarchive", unarchive_project_path(@project), method: :patch, class: "btn btn-secondary" %>
+  <% else %>
+    <%= button_to "Archive", archive_project_path(@project), method: :patch, class: "btn btn-secondary" %>
+  <% end %>
+  <%= link_to icon_text("plus", "New task"), new_project_task_path(@project), class: "btn btn-primary" %>
+<% end %>
 
 <% rollup = @project.rollup %>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-  <div class="rounded-xl border border-[color:var(--color-hair)] bg-[color:var(--color-paper-raised)] p-4">
-    <div class="text-2xl font-semibold text-[color:var(--color-ink)]"><%= rollup[:tasks] %></div>
-    <div class="text-xs uppercase tracking-wide text-[color:var(--color-ink-soft)] mt-1">total tasks</div>
-  </div>
-  <div class="rounded-xl border border-[color:var(--color-hair)] bg-[color:var(--color-paper-raised)] p-4">
-    <div class="text-2xl font-semibold text-[color:var(--color-amber-ink)]"><%= rollup[:open_tasks] %></div>
-    <div class="text-xs uppercase tracking-wide text-[color:var(--color-ink-soft)] mt-1">open / in progress</div>
-  </div>
-  <div class="rounded-xl border border-[color:var(--color-hair)] bg-[color:var(--color-paper-raised)] p-4">
-    <div class="text-2xl font-semibold text-[color:var(--color-ink)]"><%= rollup[:test_plans] %></div>
-    <div class="text-xs uppercase tracking-wide text-[color:var(--color-ink-soft)] mt-1">test plans</div>
-  </div>
-  <div class="rounded-xl border border-[color:var(--color-hair)] bg-[color:var(--color-paper-raised)] p-4">
-    <div class="text-2xl font-semibold text-[color:var(--color-fail-ink)]"><%= rollup[:open_follow_ups] %></div>
-    <div class="text-xs uppercase tracking-wide text-[color:var(--color-ink-soft)] mt-1">open gaps</div>
-  </div>
-</div>
+<%= stat_strip [["Tasks", rollup[:tasks]], ["Open", rollup[:open_tasks], :amber], ["Test plans", rollup[:test_plans]], ["Open gaps", rollup[:open_follow_ups], :fail]], class: "mb-6" %>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
   <div class="lg:col-span-2 space-y-4">
     <%= card title: "Tasks" do %>
       <% if @tasks.empty? %>
-        <p class="text-sm text-[color:var(--color-ink-soft)]">No tasks yet. Claude CLI can create one via <code class="font-mono text-xs bg-[color:var(--color-paper-sunk)] px-1 rounded">POST /api/v1/projects/<%= @project.slug %>/tasks</code>.</p>
+        <%= empty_state "No tasks yet", safe_join(["Add one here, or let a Claude session file it with ", tag.code("POST /api/v1/projects/#{@project.slug}/tasks", class: "font-mono text-xs"), "."]), icon: "check-square", compact: true do %>
+          <%= link_to icon_text("plus", "New task"), new_project_task_path(@project), class: "btn btn-secondary" %>
+        <% end %>
       <% else %>
         <div class="divide-y divide-[color:var(--color-hair)]">
           <% @tasks.each do |t| %>
-            <div class="flex items-center justify-between py-2">
+            <div class="tap-row flex items-center justify-between gap-4 py-2">
               <div class="min-w-0">
-                <%= link_to t.title, [@project, t], class: "text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-ink-soft)] truncate block" %>
-                <div class="text-xs text-[color:var(--color-ink-soft)] mt-0.5 flex items-center gap-2">
+                <%= link_to t.title, [@project, t], class: "tap-link text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-amber-ink)] line-clamp-2" %>
+                <div class="text-xs text-[color:var(--color-ink-soft)] mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <%= status_pill(t.status) %>
                   <% if t.environment %><span class="font-mono"><%= t.environment.name %></span><% end %>
-                  <% if t.external_ref.present? %><span class="font-mono truncate"><%= t.external_ref %></span><% end %>
+                  <% if t.external_ref.present? %><span class="font-mono truncate max-sm:hidden"><%= t.external_ref %></span><% end %>
                 </div>
               </div>
-              <div class="text-xs text-[color:var(--color-ink-faint)]"><%= time_ago_in_words(t.created_at) %> ago</div>
+              <time class="shrink-0 whitespace-nowrap text-xs text-[color:var(--color-ink-faint)]" datetime="<%= t.created_at.iso8601 %>" title="<%= format_time(t.created_at) %>"><%= ago(t.created_at) %></time>
             </div>
           <% end %>
         </div>
@@ -82,15 +43,15 @@
     <% end %>
 
     <% section = capture do %>
-    <%= card title: "Test plans" do %>
+    <%= card title: "Test plans", actions: (link_to("New test plan", new_project_test_plan_path(@project), class: "inline-flex min-h-6 items-center hover:text-[color:var(--color-ink)]") if @plans.any?) do %>
       <% if @plans.empty? %>
         <p class="text-sm text-[color:var(--color-ink-soft)]">No plans yet. Create a plan spanning one or more tasks.</p>
       <% else %>
         <div class="divide-y divide-[color:var(--color-hair)]">
           <% @plans.each do |p| %>
-            <div class="flex items-center justify-between py-2">
-              <div>
-                <%= link_to p.title, [@project, p], class: "text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-ink-soft)]" %>
+            <div class="tap-row flex items-center justify-between gap-4 py-2">
+              <div class="min-w-0">
+                <%= link_to p.title, [@project, p], class: "tap-link text-sm font-medium text-[color:var(--color-ink)] hover:text-[color:var(--color-ink-soft)]" %>
                 <div class="text-xs text-[color:var(--color-ink-soft)] mt-0.5 flex items-center gap-2">
                   <%= status_pill(p.status) %>
                   <span><%= pluralize(p.test_cases.count, "case") %></span>
@@ -128,15 +89,15 @@
           <% end %>
         </ul>
       <% end %>
-      <div class="mt-3"><%= link_to "+ Environment", new_project_environment_path(@project), class: "text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]" %></div>
+      <div class="mt-3"><%= link_to "New environment", new_project_environment_path(@project), class: "inline-flex min-h-6 items-center text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]" %></div>
     <% end %>
     <% end %>
     <% if @project.environments.empty? %><% folded << section %><% else %><%= section %><% end %>
 
-    <%= card title: "Project memory", actions: link_to("Edit", edit_project_path(@project), class: "hover:text-[color:var(--color-ink)]") do %>
+    <%= card title: "Project memory", actions: link_to("Edit", edit_project_path(@project), class: "inline-flex min-h-6 items-center hover:text-[color:var(--color-ink)]") do %>
       <% facts = @project.knowledge_facts.current.limit(Project::MEMORY_FACT_LIMIT) %>
       <% if @project.memory_preamble.blank? && facts.empty? %>
-        <p class="text-sm text-[color:var(--color-ink-soft)]">No memory yet. Add a static preamble in <%= link_to "Edit", edit_project_path(@project), class: "underline hover:text-[color:var(--color-ink)]" %> — it's prepended into every agent launch. Learned facts accumulate here automatically as CLI sessions run.</p>
+        <p class="text-sm text-[color:var(--color-ink-soft)]">No memory yet. Add a static preamble in <%= link_to "Edit", edit_project_path(@project), class: "underline hover:text-[color:var(--color-ink)]" %>: it is added to the start of every agent launch. Learned facts accumulate here automatically as CLI sessions run.</p>
       <% else %>
         <% if @project.memory_preamble.present? %>
           <div class="text-xs uppercase tracking-wide text-[color:var(--color-ink-soft)] mb-1">Preamble</div>
@@ -156,15 +117,15 @@
       <% end %>
     <% end %>
 
-    <%= card title: "Claude CLI conversations", actions: link_to("View all →", project_conversations_path(@project), class: "hover:text-[color:var(--color-ink)]") do %>
+    <%= card title: "Claude CLI conversations", actions: link_to("View all", project_conversations_path(@project), class: "inline-flex min-h-6 items-center hover:text-[color:var(--color-ink)]") do %>
       <% recent_convos = @project.conversations.recent.limit(6) %>
       <% if recent_convos.empty? %>
         <p class="text-sm text-[color:var(--color-ink-soft)]">No conversations captured yet. CLI sessions in this project are saved here automatically.</p>
       <% else %>
         <ul class="space-y-2">
           <% recent_convos.each do |c| %>
-            <li class="text-sm">
-              <%= link_to c.display_title, conversation_path(c), class: "text-[color:var(--color-ink)] hover:text-[color:var(--color-ink-soft)] truncate block" %>
+            <li class="tap-row text-sm">
+              <%= link_to c.display_title, conversation_path(c), class: "tap-link text-[color:var(--color-ink)] hover:text-[color:var(--color-ink-soft)] truncate block" %>
               <div class="text-xs text-[color:var(--color-ink-soft)] mt-0.5"><%= pluralize(c.message_count, "turn") %> · <%= ago(c.last_message_at || c.created_at) %></div>
             </li>
           <% end %>
@@ -189,7 +150,7 @@
           <% end %>
         </ul>
       <% end %>
-      <div class="mt-3"><%= link_to "All follow-ups →", project_follow_up_tasks_path(@project), class: "text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]" %></div>
+      <div class="mt-3"><%= link_to "All follow-ups", project_follow_up_tasks_path(@project), class: "inline-flex min-h-6 items-center text-xs text-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]" %></div>
     <% end %>
     <% end %>
     <% if @follow_ups.empty? %><% folded << section %><% else %><%= section %><% end %>
@@ -197,7 +158,7 @@
 </div>
 
 <% extra_links = [] %>
-<% extra_links << link_to("+ Test plan", new_project_test_plan_path(@project), class: "underline hover:text-[color:var(--color-ink)]") if @plans.empty? %>
+<% extra_links << link_to("New test plan", new_project_test_plan_path(@project), class: "underline hover:text-[color:var(--color-ink)]") if @plans.empty? %>
 <% extra_links << link_to("Playbooks", project_playbooks_path(@project), class: "underline hover:text-[color:var(--color-ink)]") unless has_playbooks %>
 <% if folded.any? || extra_links.any? %>
   <details class="fold-empty mt-4" id="project_more" data-controller="disclosure"
@@ -205,7 +166,7 @@
     <summary>
       <svg class="sb-more-car" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
       <span class="eyebrow">More</span>
-      <span>Unused here: test plans, playbooks, environments or follow-ups with nothing in them</span>
+      <span>Test plans, playbooks, environments and follow-ups that are empty</span>
     </summary>
     <% if extra_links.any? %>
       <p class="text-xs text-[color:var(--color-ink-soft)] mb-3 flex flex-wrap gap-3"><%= safe_join(extra_links) %></p>

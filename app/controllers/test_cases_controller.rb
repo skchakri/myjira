@@ -1,7 +1,7 @@
 class TestCasesController < ApplicationController
   before_action :set_project
   before_action :set_plan
-  before_action :set_case, only: [:show, :edit, :update, :destroy]
+  before_action :set_case, only: [:edit, :update, :destroy]
 
   def new
     @case = @plan.test_cases.new

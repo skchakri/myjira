@@ -1,60 +1,56 @@
 <%= turbo_frame_tag "board_modal" do %>
-  <div data-controller="modal" data-action="click->modal#backdrop"
-       class="fixed inset-0 z-50 flex items-start justify-center p-6 overflow-y-auto" style="background: rgba(26,24,20,0.45)">
-    <div role="dialog" aria-modal="true" aria-labelledby="board-modal-heading"
-         class="paper w-full max-w-4xl mt-10" style="box-shadow: 0 24px 60px -20px rgba(26,24,20,0.5)">
-      <header class="flex items-center justify-between px-4 py-2.5 hair-b">
+  <div data-controller="modal" data-action="click->modal#backdrop turbo:submit-end->modal#sent" class="overlay">
+    <div role="dialog" aria-modal="true" aria-labelledby="board-modal-heading" class="modal max-w-4xl">
+      <header class="modal-h">
         <div class="min-w-0">
           <div class="eyebrow">Pull request <%= "##{task.pr_number}" if task.pr_number %></div>
-          <div id="board-modal-heading" class="text-sm font-medium truncate"><%= task.title %></div>
+          <h2 id="board-modal-heading" class="modal-t truncate"><%= task.title %></h2>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
           <% if safe_external_url(task.pr_url) %>
-            <%= link_to "Open on GitHub ↗", safe_external_url(task.pr_url), target: "_blank", rel: "noopener", class: "pill pill-accent" %>
+            <%= link_to icon_text("external", "Open on GitHub", size: 13), safe_external_url(task.pr_url), target: "_blank", rel: "noopener", class: "btn btn-secondary btn-sm" %>
           <% end %>
-          <button data-action="modal#close" class="text-lg leading-none px-1" aria-label="Close">✕</button>
+          <button type="button" data-action="modal#close" class="btn btn-quiet btn-icon" aria-label="Close"><%= icon("x", size: 18) %></button>
         </div>
       </header>
-      <div class="p-4 max-h-[72vh] overflow-y-auto">
+      <div class="p-5 max-h-[68vh] overflow-y-auto">
         <% if task.branch_name.present? %>
-          <div class="mb-2 text-[11px] font-mono text-[color:var(--color-ink-faint)]">
-            ⎇ <%= task.branch_name %> → main · <%= task.pr_state || "open" %>
+          <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-[color:var(--color-ink-faint)]">
+            <%= icon("branch", size: 12, label: "Branch") %> <span class="break-all"><%= task.branch_name %></span>
+            <%= icon("arrow-right", size: 12, label: "into") %> main
+            <span class="pill <%= pr_pill_class(task.pr_state) %>"><%= task.pr_state || "open" %></span>
           </div>
         <% end %>
         <% if task.pr_diff.present? %>
-          <pre class="text-xs leading-relaxed overflow-x-auto"
+          <pre class="text-xs leading-relaxed overflow-x-auto" tabindex="0" role="region" aria-label="Diff"
                style="background:#14110D; color:#F2ECE0; padding:1rem; border-radius:10px; border:1px solid rgba(255,255,255,0.08)"><%= task.pr_diff %></pre>
         <% else %>
-          <p class="text-sm text-[color:var(--color-ink-faint)]">
-            No diff captured.<%= " Open it on GitHub." if task.pr_url.present? %>
-          </p>
+          <%= empty_state "No diff captured", ("Open the pull request on GitHub to read the changes." if task.pr_url.present?), icon: "pull-request", compact: true %>
         <% end %>
       </div>
       <% if task.reviewable? %>
-        <footer class="flex items-center justify-end gap-2 px-4 py-3 hair-t">
+        <footer class="flex flex-wrap items-center justify-end gap-2 px-5 py-3 hair-t">
           <% if task.resolving_conflicts? %>
-            <span class="text-sm text-[color:var(--color-amber-ink)] animate-pulse"
-                  title="An agent is merging main and re-merging the PR">⚠ Resolving conflicts…</span>
+            <span class="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-amber-ink)] animate-pulse"
+                  title="An agent is merging main and re-merging the PR"><%= icon_text("refresh", "Resolving conflicts…") %></span>
           <% elsif task.conflicting? %>
-            <span class="text-sm text-[color:var(--color-amber-ink)] mr-auto">⚠ This PR conflicts with main.</span>
-            <%= button_to "⚠ Resolve &amp; merge".html_safe, board_item_resolve_conflicts_path(task.project, task), method: :post,
-                  form: { data: { turbo_confirm: "Resolve conflicts and merge PR ##{task.pr_number}? An agent will merge main, resolve conflicts, lint+test, then squash-merge." } },
-                  class: "text-sm px-3 py-1.5 rounded cursor-pointer text-[color:var(--color-amber-ink)] hover:bg-[color:var(--color-amber-wash)] hair-all" %>
+            <span class="mr-auto inline-flex items-center gap-1.5 text-sm text-[color:var(--color-amber-ink)]"><%= icon_text("alert", "This PR conflicts with main.") %></span>
+            <%= button_to "Resolve & merge", board_item_resolve_conflicts_path(task.project, task), method: :post,
+                  form: { data: { turbo_frame: "_top", turbo_confirm: "Resolve conflicts and merge PR ##{task.pr_number}? An agent will merge main, resolve conflicts, lint and test, then squash-merge.", confirm_label: "Resolve & merge" } },
+                  class: "btn btn-primary" %>
           <% elsif task.merge_requested? %>
-            <span class="text-sm text-[color:var(--color-amber-ink)] animate-pulse"
-                  title="Merging on GitHub… moves to Done when confirmed">⋯ Merging…</span>
+            <span class="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-amber-ink)] animate-pulse"
+                  title="Merging on GitHub. Moves to Done when confirmed"><%= icon_text("clock", "Merging…") %></span>
           <% else %>
             <%= form_with url: board_item_reject_path(task.project, task), method: :post,
-                  data: { turbo_confirm: "Reject PR ##{task.pr_number}? It moves to Failed (the PR stays open on GitHub)." },
-                  class: "flex items-center gap-2" do %>
-              <%= text_field_tag :reason, nil, placeholder: "reason (optional)", "aria-label": "Rejection reason (optional)",
-                    class: "text-xs hair-all rounded px-2 py-1 bg-[color:var(--color-paper-sunk)] text-[color:var(--color-ink)] w-48" %>
-              <%= submit_tag "✕ Reject",
-                    class: "text-sm px-3 py-1.5 rounded cursor-pointer text-[color:var(--color-fail-ink)] hover:bg-[color:var(--color-fail-wash)]" %>
+                  data: { turbo_frame: "_top", turbo_confirm: "Reject PR ##{task.pr_number}? It moves to Failed. The PR stays open on GitHub.", confirm_label: "Reject PR", confirm_tone: "danger" },
+                  class: "flex flex-wrap items-center gap-2" do %>
+              <%= text_field_tag :reason, nil, placeholder: "Reason (optional)", "aria-label": "Rejection reason (optional)", class: "w-52 text-sm" %>
+              <%= submit_tag "Reject", class: "btn btn-danger" %>
             <% end %>
-            <%= button_to "✓ Approve & merge", board_item_merge_path(task.project, task), method: :post,
-                  form: { data: { turbo_confirm: "Approve and merge PR ##{task.pr_number}? It will merge on GitHub and move to Done." } },
-                  class: "text-sm px-3 py-1.5 rounded cursor-pointer text-[color:var(--color-pass-ink)] hover:bg-[color:var(--color-pass-wash)] hair-all" %>
+            <%= button_to icon_text("check", "Approve & merge"), board_item_merge_path(task.project, task), method: :post,
+                  form: { data: { turbo_frame: "_top", turbo_confirm: "Approve and merge PR ##{task.pr_number}? It will merge on GitHub and move to Done.", confirm_label: "Approve & merge" } },
+                  class: "btn btn-primary" %>
           <% end %>
         </footer>
       <% end %>

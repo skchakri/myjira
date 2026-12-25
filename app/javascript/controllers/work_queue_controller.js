@@ -108,6 +108,8 @@ export default class extends Controller {
         history.replaceState(history.state, "", url)
       }
     }
+    if (detail && this.opening && !this.element.querySelector(".wq-list").offsetParent) window.scrollTo(0, 0)
+    this.opening = false
     this.pinned = true
     this.scrollLog()
   }
@@ -126,6 +128,18 @@ export default class extends Controller {
   open(event) {
     const card = event.currentTarget.closest("[data-key]")
     if (card) this.highlight(card.dataset.key)
+    this.listScroll = window.scrollY
+    this.opening = true
+  }
+
+  // Phones show the list or the open task, not both (CSS). Going back puts the list where it was.
+  backToList() {
+    this.frameTarget.removeAttribute("src")
+    this.frameTarget.innerHTML = ""
+    const url = new URL(window.location.href)
+    url.searchParams.delete("item")
+    history.replaceState(history.state, "", url)
+    window.scrollTo(0, this.listScroll || 0)
   }
 
   frameLoading() {
@@ -434,9 +448,13 @@ export default class extends Controller {
 
   toast(message, level = "ok") {
     const el = document.createElement("div")
-    el.className = `wq-toast wq-toast-${level}`
-    el.setAttribute("data-controller", "wq-toast")
-    el.textContent = message
+    el.className = `toast toast-${level}`
+    el.dataset.controller = "wq-toast"
+    const text = Object.assign(document.createElement("span"), { className: "toast-m", textContent: message })
+    const close = Object.assign(document.createElement("button"), { type: "button", className: "toast-x", textContent: "\u00d7" })
+    close.setAttribute("aria-label", "Dismiss message")
+    close.dataset.action = "wq-toast#dismiss"
+    el.append(text, close)
     document.getElementById("wq_toasts")?.append(el)
   }
 
@@ -655,9 +673,11 @@ export default class extends Controller {
     rec.interimResults = true
     const btn = event.currentTarget
     btn.classList.add("wq-mic-on")
+    btn.setAttribute("aria-pressed", "true")
     rec.onresult = (e) => { input.value = Array.from(e.results).map((r) => r[0].transcript).join(" ") }
     rec.onend = () => {
       btn.classList.remove("wq-mic-on")
+      btn.setAttribute("aria-pressed", "false")
       if (input.value.trim() && input.tagName !== "TEXTAREA") form.requestSubmit()
     }
     rec.start()

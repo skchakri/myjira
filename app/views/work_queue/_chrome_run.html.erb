@@ -7,7 +7,7 @@
   <% if launch&.live_terminal_url.present? %>
     <a class="wq-btn wq-chrome-status wq-chrome-live" href="<%= launch.live_terminal_url %>" target="_blank" rel="noopener"
        title="Claude is working this item in Chrome: open its live terminal">
-      <span class="wq-live-dot" aria-hidden="true"></span> Running in Chrome · Watch ↗
+      <span class="wq-live-dot" aria-hidden="true"></span> Running in Chrome · Watch <%= icon("external", size: 12) %>
     </a>
     <span class="wq-hint wq-chrome-tmux" role="status">Already running in tmux <code><%= launch.tmux_target %></code></span>
   <% elsif launch %>
@@ -26,7 +26,7 @@
       <span class="wq-hint wq-chrome-failed" role="status" title="<%= failed.error.to_s.squish.truncate(500) %>">Launch failed: <%= WorkQueue::ChromeRun.failure_reason(failed) %></span>
     <% end %>
     <% if (sent = context.chrome_sent_at) %>
-      <span class="wq-hint" role="status">Sent to the CLI session at <%= sent.strftime("%H:%M") %></span>
+      <span class="wq-hint" role="status">Sent to the CLI session at <%= local_time(sent).strftime("%H:%M") %></span>
     <% end %>
   <% end %>
 </span>

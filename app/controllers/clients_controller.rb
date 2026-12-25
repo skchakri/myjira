@@ -2,8 +2,10 @@ class ClientsController < ApplicationController
   include ClientOverview
 
   def index
-    @projects = Project.order(:name)
-    @summaries = @projects.map { |p| [ p, build_client_overview(p)[:stats] ] }
+    all = Project.order(:name).map { |p| [ p, build_client_overview(p)[:stats] ] }
+    tracked, untracked = all.partition { |_, s| s.values_at(:plans, :runs_total, :open_gaps).any?(&:positive?) }
+    @summaries = tracked.sort_by { |p, s| [ -s[:critical_gaps], -s[:failed], -s[:open_gaps], -s[:blocked], p.name.downcase ] }
+    @untracked = untracked.map(&:first)
   end
 
   def show

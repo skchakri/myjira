@@ -5,7 +5,7 @@ require "timeout"
 # Summarizes a BrowserTask relay thread into a warm, plain-English digest by
 # shelling out to the local `claude` CLI (Claude Code, already authenticated via
 # the Max subscription — same pattern as the Playwright runner). The result is
-# persisted on the task and streamed into the bottom-right "Humanize" panel.
+# persisted on the task and streamed into the ticket's recap card.
 class HumanizeThreadJob < ApplicationJob
   queue_as :default
 

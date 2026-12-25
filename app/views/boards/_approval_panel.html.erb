@@ -2,19 +2,19 @@
     awaiting_approval → the plan plus Approve / Request-changes. %>
 <% if task.needs_input? %>
   <%= card title: "The agent needs your input" do %>
-    <%= form_with url: board_item_answer_questions_path(project, task), method: :post do |f| %>
+    <%= form_with url: board_item_answer_questions_path(project, task), method: :post, class: "space-y-4" do |f| %>
       <% task.pending_questions.each do |q| %>
-        <div class="mb-3">
-          <label class="block text-sm text-[color:var(--color-ink)] mb-1"><%= q["q"] %></label>
-          <%= text_area_tag "answers[#{q['id']}]", q["a"], rows: 2,
-                class: "w-full text-sm border border-[color:var(--color-hair)] rounded-md px-2 py-1.5" %>
+        <% field_id = "answer_#{task.id}_#{q["id"]}" %>
+        <div>
+          <%= label_tag field_id, q["q"], class: "mb-1 block text-sm font-medium text-[color:var(--color-ink)]" %>
+          <%= text_area_tag "answers[#{q["id"]}]", q["a"], id: field_id, rows: 2, class: "w-full text-sm" %>
         </div>
       <% end %>
-      <%= f.submit "Send answers", class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-ink)] px-3 py-1.5 rounded-md cursor-pointer" %>
+      <%= f.submit "Send answers", class: "btn btn-primary" %>
     <% end %>
   <% end %>
 <% elsif task.awaiting_approval? %>
-  <%= card title: "Plan awaiting your approval#{task.plan_version.to_i > 1 ? " (revised v#{task.plan_version})" : ''}" do %>
+  <%= card title: "Plan awaiting your approval#{" (revised v#{task.plan_version})" if task.plan_version.to_i > 1}" do %>
     <div class="mb-4 text-sm text-[color:var(--color-ink)]">
       <% if task.plan.present? %>
         <%= markdown(task.plan) %>
@@ -22,13 +22,12 @@
         <p class="text-[color:var(--color-ink-faint)]">No plan text was provided.</p>
       <% end %>
     </div>
-    <div class="flex items-center gap-2 flex-wrap">
-      <%= button_to "Approve & execute", board_item_approve_path(project, task),
-            method: :post, class: "text-sm text-[color:var(--color-paper)] bg-[color:var(--color-ok-ink)] px-3 py-1.5 rounded-md cursor-pointer" %>
-      <%= form_with url: board_item_request_changes_path(project, task), method: :post, class: "flex items-center gap-2" do |f| %>
-        <%= text_field_tag :note, nil, placeholder: "What should change?",
-              class: "text-sm border border-[color:var(--color-hair)] rounded-md px-2 py-1.5 w-64" %>
-        <%= f.submit "Request changes", class: "text-sm border border-[color:var(--color-hair)] px-3 py-1.5 rounded-md text-[color:var(--color-ink-soft)] cursor-pointer" %>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= button_to "Approve & execute", board_item_approve_path(project, task), method: :post, class: "btn btn-primary" %>
+      <%= form_with url: board_item_request_changes_path(project, task), method: :post, class: "flex flex-wrap items-center gap-2" do |f| %>
+        <%= text_field_tag :note, nil, id: "change_note_#{task.id}", placeholder: "What should change?", "aria-label": "What should change?",
+              class: "w-64 max-w-full text-sm" %>
+        <%= f.submit "Request changes", class: "btn btn-secondary" %>
       <% end %>
     </div>
   <% end %>

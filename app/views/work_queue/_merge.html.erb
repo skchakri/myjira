@@ -6,7 +6,7 @@
     <p class="text-[12px] font-medium">Merge target (squash)</p>
     <label class="wq-radio"><input type="radio" name="target" value="base" checked> PR base: <code><%= base %></code></label>
     <% if base != (context.git&.main || "main") %>
-      <label class="wq-radio"><input type="radio" name="target" value="main"> <code>main</code> (retarget with <code>gh pr edit --base main</code>)</label>
+      <label class="wq-radio"><input type="radio" name="target" value="main"> <span><code>main</code> (retargets the PR with <code>gh pr edit --base main</code>)</span></label>
     <% end %>
     <% if pr&.conflicts? %><p class="wq-flag">GitHub reports conflicts with <%= pr.base %>.</p><% end %>
     <% if pr&.behind? || context.git&.behind? %><p class="wq-flag">Branch is behind its base.</p><% end %>

@@ -1,0 +1,4 @@
+<%# locals: item %>
+<%= button_to icon("trash", size: 14), board_item_destroy_path(item.project, item), method: :delete,
+      form: { data: { turbo_confirm: "Delete “#{item.title}”? This can't be undone.", confirm_label: "Delete item" } },
+      class: "btn btn-quiet btn-sm btn-icon hover:!text-[color:var(--color-fail-ink)]", title: "Delete item", "aria-label": "Delete #{item.title}" %>

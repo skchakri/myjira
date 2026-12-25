@@ -1,10 +1,13 @@
-# Calendar item detail (rendered into the page's drawer frame) and the actions on
+# Calendar item detail (the page's drawer frame) and the actions on
 # a suggestion: promote it into a paused AgentSchedule, or dismiss / restore it.
 class CalendarJobsController < ApplicationController
   def show
+    # Opened by itself (a new tab, a bookmark) it lands on the calendar with the drawer open.
+    return redirect_to(calendar_path, flash: { open: request.path }) unless turbo_frame_request?
+
     @item = params[:type] == "schedule" ? AgentSchedule.find(params[:id]) : CalendarJob.find(params[:id])
     @zone = CalendarJob.display_zone
-    cron = @item.cron.presence && Fugit.parse_cron(@item.cron)
+    cron = @item.fugit
     @next_runs = []
     t = Time.current
     5.times { @next_runs << (t = cron.next_time(t + 1).to_t) } if cron

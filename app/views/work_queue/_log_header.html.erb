@@ -59,7 +59,7 @@
             <span class="wq-errand-box" aria-hidden="true"></span>Tick off when you have done it
           <% end %>
           <span class="wq-hint">
-            <%= item.snoozed? ? "Snoozed until #{item.snoozed_until.strftime('%a %b %-d')}." : (item.due ? "Due #{item.due.strftime('%a %b %-d')}." : "No due date.") %>
+            <%= item.snoozed? ? "Snoozed until #{local_time(item.snoozed_until).strftime('%a %b %-d')}." : (item.due ? "Due #{item.due.strftime('%a %b %-d')}." : "No due date.") %>
             This one is yours: no agent will run it.
           </span>
         <% else %>
@@ -153,7 +153,7 @@
       <% if item.log.any? %>
         <ol class="wq-hist">
           <% item.log.last(20).each do |l| %>
-            <li><span class="wq-time wq-mono"><%= Time.zone.at(l["at"].to_i / 1000).strftime("%b %-d %H:%M") %></span><span><%= wq_linkify(l["text"], item.slug) %></span></li>
+            <li><span class="wq-time wq-mono"><%= local_time(Time.zone.at(l["at"].to_i / 1000)).strftime("%b %-d %H:%M") %></span><span><%= wq_linkify(l["text"], item.slug) %></span></li>
           <% end %>
         </ol>
       <% else %>
@@ -163,7 +163,7 @@
   </div>
 
   <details class="wq-box wq-more">
-    <summary class="wq-eyebrow">Run controls, branch and model</summary>
+    <summary class="wq-eyebrow"><%= icon("chevron-right", size: 13, class: "fold-car") %> Run controls, branch and model</summary>
     <%= render "work_queue/git", item: item, context: context, full: true %>
     <%= render "work_queue/run_panel", item: item, context: context unless item.errand? %>
   </details>

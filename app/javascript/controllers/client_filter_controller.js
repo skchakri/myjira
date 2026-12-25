@@ -1,14 +1,16 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Live-filter the client list in the sidebar.
-// Cmd/Ctrl-K focuses the input from anywhere on the page.
+// Cmd/Ctrl-K focuses the input from anywhere on the page; the "open" event first asks
+// the sidebar to show itself, since it may be collapsed or a closed drawer.
 export default class extends Controller {
-  static targets = ["input", "row", "empty", "count", "cathead"]
+  static targets = ["input", "row", "empty", "count", "cathead", "hint"]
 
   connect() {
     this._onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
+        this.dispatch("open")
         // The filter lives inside the sidebar's "More" group; open it first.
         this.inputTarget.closest("details")?.setAttribute("open", "")
         this.inputTarget.focus()
@@ -16,6 +18,12 @@ export default class extends Controller {
       }
     }
     document.addEventListener("keydown", this._onKey)
+    this.sync()
+  }
+
+  // On load, and again after a live refresh has put the server's list back.
+  sync() {
+    if (this.hasHintTarget && !/mac|iphone|ipad/i.test(navigator.platform)) this.hintTarget.textContent = "Ctrl K"
     this.filter()
   }
 
@@ -48,6 +56,8 @@ export default class extends Controller {
 
   clear(e) {
     if (e.key === "Escape") {
+      // The first Escape only clears the text; it must not also close the drawer around it.
+      if (this.inputTarget.value) e.stopPropagation()
       this.inputTarget.value = ""
       this.filter()
       this.inputTarget.blur()

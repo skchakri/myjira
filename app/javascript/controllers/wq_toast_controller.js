@@ -1,9 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
-// A Work Queue toast: auto-dismisses unless it carries a command to copy.
+// A Work Queue message leaves by itself, unless it is an error or carries a command to copy.
+// A "Copy command" button outside a message uses the same controller, and always stays.
 export default class extends Controller {
   connect() {
-    if (!this.element.querySelector("[data-text]")) this.timer = setTimeout(() => this.dismiss(), 4500)
+    if (this.element.matches(".toast:not(.toast-error):not(:has([data-text]))")) this.timer = setTimeout(() => this.dismiss(), 4500)
   }
 
   disconnect() { clearTimeout(this.timer) }

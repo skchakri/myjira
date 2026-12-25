@@ -92,8 +92,8 @@ class BrowserTasksController < ApplicationController
 
   # "Humanize" — kick off a background summary of the whole thread in warm,
   # plain English. The job shells out to the local Claude CLI and streams the
-  # result back into the bottom-right panel via Turbo. We answer the click
-  # immediately with a loading state so the popover never feels stuck.
+  # result back into the recap card via Turbo. We answer the click immediately
+  # with a loading state so it never feels stuck.
   def humanize
     HumanizeThreadJob.perform_later(@task.id)
     respond_to do |format|

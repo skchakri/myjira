@@ -12,7 +12,7 @@
       <% when "cleaned" %><%= cleanup.removed.any? ? "Removed #{cleanup.removed.map(&:to_s).to_sentence}." : "Its worktree and branches are removed." %>
       <% when "left" %>Tried again every <%= WorkQueue::WorktreeCleaner::RETRY_EVERY.inspect %>.<%= " Already removed: #{cleanup.removed.map(&:to_s).to_sentence}." if cleanup.removed.any? %>
       <% end %>
-      <% if cleanup.at %><span class="wq-hint" title="<%= cleanup.at.strftime('%Y-%m-%d %H:%M %Z') %>"><%= time_ago_in_words(cleanup.at) %> ago</span><% end %>
+      <% if cleanup.at %><span class="wq-hint" title="<%= format_time(cleanup.at) %>"><%= time_ago_in_words(cleanup.at) %> ago</span><% end %>
     </p>
     <% if cleanup.left? %>
       <ul class="mt-1 list-disc pl-5">
