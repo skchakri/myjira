@@ -21,6 +21,11 @@ module MessageItemsHelper
   # Read once per page: finding the real checkouts looks at the disk.
   def message_projects = @message_projects ||= MessageInbox::Projects.all
 
+  # The item's own label first: Homey may write a project's name with other capitals ("Wanderply").
+  def message_app_choices(item)
+    [item.app, *MessageInbox::Projects.names].compact_blank.uniq(&:downcase).sort_by(&:downcase)
+  end
+
   # Go never guesses: an app without a project, or a label no checkout matches, is asked about.
   def message_asks_project?(item)
     item.project_unsure? || (item.app.present? && MessageInbox::Projects.match(item.app, message_projects).nil?)

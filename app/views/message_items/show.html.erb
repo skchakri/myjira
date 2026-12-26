@@ -73,7 +73,7 @@
       <%= form_with url: labels_message_item_path(@item), method: :patch, class: "msg-form" do %>
         <label class="msg-label">Area <%= select_tag :area, options_for_select(MessageItem::SOURCE_AREAS.fetch(@item.source, MessageItem::AREAS.keys).map { |a| [MessageItem::AREAS[a], a] }, @item.area) %></label>
         <label class="msg-label">Client <%= text_field_tag :client, @item.client, maxlength: 80 %></label>
-        <label class="msg-label">App <%= select_tag :app, options_for_select((MessageInbox::Projects.names + [@item.app]).compact_blank.uniq, @item.app), include_blank: "None" %></label>
+        <label class="msg-label">App <%= select_tag :app, options_for_select(message_app_choices(@item), @item.app), include_blank: "None" %></label>
         <label class="msg-label">Priority <%= select_tag :priority, options_for_select(MessageItem::PRIORITIES.map { |p| [p.capitalize, p] }, @item.priority) %></label>
         <button type="submit" class="btn btn-secondary btn-sm">Save labels</button>
       <% end %>

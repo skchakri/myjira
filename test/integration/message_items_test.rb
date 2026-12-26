@@ -72,6 +72,26 @@ class MessageItemsTest < ActionDispatch::IntegrationTest
     assert_equal 1, MessageCommand.due.where(kind: "send").count
   end
 
+  test "a Send with a blank still in it is stopped, and the text is kept" do
+    patch draft_message_item_path(@item), params: { draft_id: "d1", text: "See you [day]. [Name]", send: 1 }
+    assert_equal %w[save_draft], commands
+    assert_equal "Not sent. Fill in or remove [day] and [Name], then press Send again.", flash[:alert]
+    get message_item_path(@item)
+    assert_select "textarea[name=text]", text: "See you [day]. [Name]"
+    assert_select ".msg-hint strong", text: "[day] and [Name]"
+    patch draft_message_item_path(@item), params: { draft_id: "d1", text: "See you Tuesday [1].", send: 1 }
+    assert_equal %w[save_draft send], commands
+  end
+
+  test "the App list has a name once, whatever its capitals" do
+    MessageInbox::Projects.stub(:names, %w[homey wanderply]) do
+      @item.update!(app: "Wanderply")
+      get message_item_path(@item)
+    end
+    assert_equal %w[homey Wanderply], css_select("select[name=app] option").map(&:text) - %w[None]
+    assert_select "select[name=app] option[selected]", text: "Wanderply"
+  end
+
   test "sending says when permission is missing, and an unknown outcome is never sendable" do
     Setting.set(MessageInbox::Sync::OUTBOX_KEY, "permission")
     get message_item_path(@item)
