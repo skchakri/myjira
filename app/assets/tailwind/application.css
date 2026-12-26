@@ -1216,6 +1216,48 @@ html[data-theme="dark"] .wq-releases { --wq-run: #67E8F9; --wq-run-wash: rgba(10
   .chip[aria-current] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
   .chip-n { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; }
 
+  /* ---- Messages (/messages): the list, an item, its session and its reply ---- */
+  .pill-run { --t: #0C6A84; background: color-mix(in srgb, var(--t) 14%, var(--color-paper-raised)); color: var(--t); border-color: color-mix(in srgb, var(--t) 30%, transparent); }
+  .pill-needs, .msg-row-needs, .msg-card-needs { --t: #B4470B; }
+  html[data-theme="dark"] .pill-run { --t: #67E8F9; }
+  html[data-theme="dark"] :is(.pill-needs, .msg-row-needs, .msg-card-needs) { --t: #FDA35F; }
+  .pill-needs { background: color-mix(in srgb, var(--t) 16%, var(--color-paper-raised)); color: var(--t); border-color: color-mix(in srgb, var(--t) 45%, transparent); font-weight: 700; }
+  .msg-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: end; gap: 10px; margin-bottom: 16px; }
+  .msg-filters label, .msg-label { display: block; font-size: 12px; font-weight: 600; color: var(--color-ink-soft); }
+  .msg-filters :is(input, select), .msg-label :is(input, select, textarea) { width: 100%; margin-top: 4px; font-weight: 400; color: var(--color-ink); }
+  .msg-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--color-hair); border-radius: 10px; background: var(--color-amber-wash); font-size: 14px; color: var(--color-ink); }
+  .msg-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .msg-row, .msg-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--color-hair); border-radius: 12px; background: var(--color-paper-raised); }
+  .msg-row { margin-bottom: 8px; }
+  .msg-group .msg-row { margin-bottom: 0; }
+  .msg-row > form { align-self: flex-start; }
+  .msg-card { gap: 10px; }
+  .msg-row-needs, .msg-card-needs { border-color: var(--t); background: color-mix(in srgb, var(--t) 7%, var(--color-paper-raised)); }
+  .msg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--color-ink-soft); overflow-wrap: anywhere; }
+  .msg-meta strong { color: var(--color-ink); }
+  .msg-title { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--color-ink); overflow-wrap: anywhere; }
+  .msg-sum { max-width: 80ch; font-size: 14px; line-height: 1.5; color: var(--color-ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .msg-out { display: inline-flex; align-items: center; min-height: 28px; font-size: 13px; font-weight: 500; color: var(--color-amber-ink); text-decoration: underline; text-underline-offset: 2px; }
+  .msg-page { display: grid; gap: 16px; }
+  .msg-main, .msg-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .msg-main .msg-group { margin-bottom: 0; }
+  @media (min-width: 1024px) { .msg-page { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } }
+  .msg-h { font-size: 15px; font-weight: 600; color: var(--color-ink); }
+  .msg-hint { font-size: 13px; line-height: 1.45; color: var(--color-ink-soft); overflow-wrap: anywhere; }
+  .msg-error { font-weight: 600; color: var(--color-fail-ink); }
+  .msg-body { max-width: 76ch; max-height: 480px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; color: var(--color-ink-soft); }
+  .msg-question { max-width: 76ch; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.55; color: var(--color-ink); }
+  .msg-form { display: flex; flex-direction: column; gap: 10px; }
+  .msg-form > .btn { align-self: flex-start; }
+  .msg-choice { height: auto; padding-block: 8px; white-space: normal; text-align: left; }
+  .msg-check { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; color: var(--color-ink); }
+  .msg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .msg-fold { margin-bottom: 12px; }
+  .msg-fold > .msg-filters { margin-top: 8px; }
+  :is(.msg-card, .msg-fold) summary { display: list-item; min-height: 36px; padding-block: 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--color-amber-ink); }
+  :is(.msg-card, .msg-fold) summary::before { content: "▸"; display: inline-block; width: 1.2em; }
+  :is(.msg-card details, .msg-fold)[open] > summary::before { content: "▾"; }
+
   /* ---- Empty state: what is missing, why, and the one thing to do next ---- */
   .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 16px; text-align: center; }
   .empty-ico { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: 10px; color: var(--color-amber-ink); background: var(--color-amber-wash); }

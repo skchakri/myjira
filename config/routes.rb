@@ -6,6 +6,23 @@ Rails.application.routes.draw do
   root "inbox#show"
   get "inbox", to: "inbox#show", as: :inbox
 
+  # Email threads that need the person, shared with Homey (MessageInbox).
+  resources :message_items, path: "messages", only: [:index, :show] do
+    collection do
+      get :skipped
+      post :promote
+    end
+    member do
+      post :act
+      patch :labels
+      post :sender
+      post :draft
+      patch :draft, action: :save_draft
+      post :undo
+      post :settle
+    end
+  end
+
   # Global full-text search across tasks, follow-ups, captured conversations and
   # test results. Optional ?project_id=<slug|uuid> scopes it to one folder.
   get "search", to: "search#index", as: :search
@@ -337,6 +354,14 @@ Rails.application.routes.draw do
         end
         resources :test_results, only: [:index, :update], path: "results"
       end
+
+      # The message inbox: the laptop relay syncs items with Homey and runs their sessions; a session
+      # reads its email (brief), asks (question) and is watched through Claude Code's hooks (hook).
+      post "message_items/sync", to: "message_items#sync"
+      post "message_sessions/jobs", to: "message_sessions#jobs"
+      get  "message_items/:id/brief", to: "message_items#brief"
+      post "message_items/:id/question", to: "message_items#question"
+      post "message_items/:id/hook", to: "message_items#hook"
 
       # CLI ⇄ Claude-in-Chrome relay. Both sides watch the same thread.
       resources :browser_tasks, only: [:index, :show, :update] do

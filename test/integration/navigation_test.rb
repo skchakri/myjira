@@ -12,7 +12,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
     get documents_path
     assert_response :success
     labels = css_select("#app-sidebar nav[aria-label='Main'] a.clink span.truncate:not(.clink-slug)").map { |n| n.text.strip }
-    assert_equal ["Inbox", "Work Queue", "Conversations", "Documents", "Relay", "Calendar"], labels
+    assert_equal ["Inbox", "Messages", "Work Queue", "Conversations", "Documents", "Relay", "Calendar"], labels
     assert_select "#app-sidebar nav[aria-label='Main'] a.clink-active span.truncate:not(.clink-slug)", text: "Documents"
 
     assert_select "#app-sidebar details#sidebar_more[data-controller='disclosure']" do

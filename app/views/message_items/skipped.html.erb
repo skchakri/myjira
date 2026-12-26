@@ -1,0 +1,11 @@
+<% content_for :title, "Skipped · Messages · myjira" %>
+<%= page_header "Skipped", crumbs: [["Messages", message_items_path], ["Skipped", nil]], sub: "Mail from the last 3 days that didn't look like it needs you. Add one that does." %>
+<%= empty_state "Nothing skipped lately", "Newsletters, receipts and notices show up here.", icon: "archive" if @skipped.empty? %>
+<% @skipped.each do |mail| %>
+  <article class="msg-row">
+    <p class="msg-meta"><strong><%= mail["from"] %></strong> <%= ago(Time.zone.parse(mail["at"])) %><%= ", sender always ignored" if mail["muted"] %></p>
+    <h2 class="msg-title"><%= mail["subject"] %></h2>
+    <p class="msg-sum"><%= mail["summary"] %></p>
+    <%= button_to "This needs me", promote_message_items_path, params: { message_id: mail["id"] }, class: "btn btn-secondary btn-sm", "aria-label": "This needs me: #{mail['subject']}" %>
+  </article>
+<% end %>

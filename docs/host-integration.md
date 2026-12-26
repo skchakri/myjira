@@ -29,6 +29,14 @@ Web form / agent trigger / schedule -> `SessionLaunch.queue!` creates a `pending
 - **MCP**: polls `GET /api/v1/mcp_installs/pending`, runs `claude mcp add/remove`, re-syncs `POST /api/v1/mcp_servers/sync` right after. See [mcp-manager.md](mcp-manager.md). `claude mcp add`'s `-e`/`--header` are variadic, so the server name must come before them: `add [-s scope] <name> [-e K=V ...] -- <cmd> [args]`; http: `add --transport http [-s scope] <name> <url> [--header "H: v"]`. Always pass `-s`.
 - **Calendar**: pushes system cron, systemd timers and `.claude/scheduled_tasks.json` to `POST /api/v1/calendar_jobs/sync` (full set per source). Claude cloud routines can only be read from a CLI session, which pushes them with `source=claude_routine`. Suggestions go to `/api/v1/calendar_jobs/suggestions` (never pruned); scheduling one creates a paused `AgentSchedule`.
 
+## Message inbox (`/messages`)
+
+Email threads that need the person, shared with Homey (home server). Homey owns the messages, labels and replies; myjira owns the status and the Claude sessions (`app/services/message_inbox/`). The exchange is described in `docs/message-inbox.md` in the homey repo. Homey's laptop relay (`homey-sessions`, not the launcher daemon) carries it every ~15 s and also does the tmux work for these sessions: `POST /api/v1/message_items/sync` and `POST /api/v1/message_sessions/jobs`.
+
+- Only a Go click starts a session. `MessageInbox::Sessions`: at most 2 at once, closed after 30 minutes of waiting for the person, resumed with the same session id.
+- A session is started with its own settings file (`SessionSettings`): "ask" rules that prompt even with full permissions, and HTTP hooks to `/api/v1/message_items/:id/hook` that tell the item whether it is working or waiting.
+- Email text is untrusted: it is never in the prompt, a command line or the settings. The session fetches it from `/api/v1/message_items/:id/brief`, marked as such.
+
 ## Conversation capture
 
 `Conversation` is keyed by CLI `session_id` (one per session, never per directory) and belongs to a project resolved from the cwd's git root. `ConversationMessage` dedups on `ext_id` (transcript uuid + block suffix). The hook keeps a per-session byte cursor in `~/.claude/myjira-sync/`, takes a non-blocking flock so concurrent hook runs bail, skips cwd `/rails`, and always exits 0. Hook config is read at session start, so hook edits only affect new sessions. Recent branches and per-branch PRs are gathered host-side by the hook (`git for-each-ref`, `gh pr list`, throttled 90 s) because the container can't read host repos; absent payload keys never wipe stored values. Backfill: `~/.claude/hooks/myjira_backfill.py [--dry-run]`.

@@ -1,0 +1,90 @@
+<% content_for :title, "#{@item.display_subject.truncate(50)} · Messages · myjira" %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<%= turbo_stream_from MessageItem::STREAM %>
+<%= page_header @item.display_subject, crumbs: [["Messages", message_items_path], [@item.sender, nil]], meta: safe_join([message_status(@item), message_labels(@item)]) %>
+<div class="msg-page">
+  <div class="msg-main">
+    <%= render "message_items/session", item: @item if @item.session? %>
+    <% if @item.reason.present? && !@item.session? %><p class="msg-note" role="alert"><%= @item.reason %></p><% end %>
+    <section aria-label="Messages in this thread, newest first" class="msg-group">
+      <% @item.messages.reverse.each_with_index do |m, i| %>
+        <article class="msg-card">
+          <p class="msg-meta"><strong><%= m["from_name"].presence || m["from_email"] %></strong> <%= m["from_email"] %> <span><%= format_time(Time.zone.parse(m["received_at"])) %></span></p>
+          <% if m["summary"].present? %><p><%= m["summary"] %></p><% end %>
+          <% if m["body"].present? %>
+            <%= tag.details open: i.zero? do %><summary>Full text</summary>
+              <%# Someone else's words: plain, escaped, and no link in it is made clickable. %>
+              <div class="msg-body"><%= m["body"] %></div><% end %>
+          <% end %>
+        </article>
+      <% end %>
+    </section>
+    <%= render "message_items/reply", item: @item, draft: @draft %>
+  </div>
+
+  <aside class="msg-side">
+    <section class="msg-card" aria-labelledby="next-h">
+      <h2 id="next-h" class="msg-h">What next</h2>
+      <% unless @item.session? || @item.hidden? %>
+        <% names = MessageInbox::Projects.names %>
+        <% matched = MessageInbox::Projects.match(@item.app) if @item.app.present? %>
+        <% unsure = @item.project_unsure? || (@item.app.present? && matched.nil?) %>
+        <%= form_with url: act_message_item_path(@item), class: "msg-form" do %>
+          <%= hidden_field_tag :kind, "go", id: nil %>
+          <% if unsure %>
+            <% likely = MessageInbox::Projects.suggestions(@item) %>
+            <fieldset><legend class="msg-label">Which project?</legend>
+              <% likely.each do |name| %><label class="msg-check"><%= radio_button_tag :project, name, false, required: true, id: "go_project_#{name.parameterize}" %> <%= name %></label><% end %>
+              <label class="msg-check"><%= radio_button_tag :project, "none", false, required: true, id: "go_project_none" %> No project, a new folder</label>
+              <% if (names - likely).any? %><%= tag.details open: likely.empty? do %><summary>All projects</summary>
+                <% (names - likely).each do |name| %><label class="msg-check"><%= radio_button_tag :project, name, false, id: "go_project_#{name.parameterize}" %> <%= name %></label><% end %><% end %><% end %>
+            </fieldset>
+          <% else %>
+            <p class="msg-hint">Runs in <%= matched ? matched.name : (@item.project&.name || "a new folder under Downloads/inbox-tasks") %>.</p>
+          <% end %>
+          <details><summary>Note and permissions</summary>
+            <label class="msg-label">Your note for the session <%= text_area_tag :note, @item.note, rows: 2, maxlength: 4000 %></label>
+            <fieldset><legend class="msg-label">Permissions, this session only</legend>
+              <label class="msg-check"><%= radio_button_tag :mode, "normal", true %> Normal</label>
+              <label class="msg-check"><%= radio_button_tag :mode, "full", false %> Full: doesn't ask before most steps</label></fieldset>
+          </details>
+          <button type="submit" class="btn btn-primary"><%= icon("play") %> Go: start a session</button>
+        <% end %>
+      <% end %>
+      <div class="msg-actions">
+        <% if @item.hidden? %>
+          <%= button_to "Put back in the list", act_message_item_path(@item), params: { kind: "reopen" }, class: "btn btn-secondary" %>
+        <% else %>
+          <%= button_to "Done", act_message_item_path(@item), params: { kind: "done" }, class: "btn btn-secondary" %>
+          <%= button_to "Ignore", act_message_item_path(@item), params: { kind: "ignore" }, class: "btn btn-secondary" %>
+        <% end %>
+      </div>
+      <% unless @item.session? %>
+        <details><summary>Remind me later</summary>
+          <div class="msg-actions">
+            <% MessageItemsHelper::SNOOZES.each do |at, label| %><%= button_to label, act_message_item_path(@item), params: { kind: "snooze", at: at }, class: "btn btn-secondary btn-sm", title: format_time(message_snooze_time(at)) %><% end %>
+          </div>
+          <%= form_with url: act_message_item_path(@item), class: "msg-form" do %>
+            <%= hidden_field_tag :kind, "snooze", id: nil %><%= hidden_field_tag :at, "custom", id: nil %>
+            <label class="msg-label">Another time <%= datetime_local_field_tag :until, nil, required: true %></label>
+            <button type="submit" class="btn btn-secondary btn-sm">Set</button>
+          <% end %>
+        </details>
+      <% end %>
+      <%= message_gmail_link(@item) %>
+    </section>
+
+    <section class="msg-card" aria-labelledby="labels-h">
+      <h2 id="labels-h" class="msg-h">Labels</h2>
+      <p class="msg-hint">A correction is remembered for <%= @item.sender_address %>.</p>
+      <%= form_with url: labels_message_item_path(@item), method: :patch, class: "msg-form" do %>
+        <label class="msg-label">Area <%= select_tag :area, options_for_select(MessageItem::SOURCE_AREAS.fetch(@item.source, MessageItem::AREAS.keys).map { |a| [MessageItem::AREAS[a], a] }, @item.area) %></label>
+        <label class="msg-label">Client <%= text_field_tag :client, @item.client, maxlength: 80 %></label>
+        <label class="msg-label">App <%= select_tag :app, options_for_select((MessageInbox::Projects.names + [@item.app]).compact_blank.uniq, @item.app), include_blank: "None" %></label>
+        <label class="msg-label">Priority <%= select_tag :priority, options_for_select(MessageItem::PRIORITIES.map { |p| [p.capitalize, p] }, @item.priority) %></label>
+        <button type="submit" class="btn btn-secondary btn-sm">Save labels</button>
+      <% end %>
+      <%= button_to @item.muted ? "Stop ignoring this sender" : "Always ignore this sender", sender_message_item_path(@item), params: { mute: @item.muted ? 0 : 1 }, class: "btn btn-quiet btn-sm" %>
+    </section>
+  </aside>
+</div>
