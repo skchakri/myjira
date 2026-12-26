@@ -3,7 +3,7 @@
 class MessageItemsController < ApplicationController
   before_action :load_item, except: %i[index skipped promote]
   rescue_from MessageInbox::Invalid do |e|
-    redirect_to @item ? message_item_path(@item) : message_items_path, alert: e.message
+    redirect_to back_or(@item ? message_item_path(@item) : message_items_path), alert: e.message
   end
 
   DONE = { "ignore" => "Ignored.", "done" => "Marked done.", "reopen" => "Back in the list.", "pause" => "Pausing the session.",
@@ -27,7 +27,7 @@ class MessageItemsController < ApplicationController
     MessageCommand.issue!(@item.key, "labels", { app: params[:project] }) if kind == "go" && params[:project].present? && params[:project] != "none"
     flash[:ignored_message] = @item.id if kind == "ignore"
     notice = kind == "snooze" ? "Hidden until #{helpers.format_time(@item.snoozed_until)}." : (DONE.fetch(kind) unless kind == "ignore")
-    redirect_to %w[ignore done snooze].include?(kind) ? message_items_path : message_item_path(@item), notice: notice
+    redirect_to back_or(%w[ignore done snooze].include?(kind) ? message_items_path : message_item_path(@item)), notice: notice
   end
 
   # Shown here at once; Homey remembers the correction for the sender.
@@ -45,7 +45,7 @@ class MessageItemsController < ApplicationController
     muted = params[:mute] == "1"
     @item.update!(muted: muted)
     MessageCommand.issue!(@item.key, "mute", { muted: muted })
-    redirect_to muted ? message_items_path : message_item_path(@item), notice: muted ? "Mail from #{@item.sender_address} will be skipped." : "Mail from #{@item.sender_address} is no longer skipped."
+    redirect_to back_or(muted ? message_items_path : message_item_path(@item)), notice: muted ? "Mail from #{@item.sender_address} will be skipped." : "Mail from #{@item.sender_address} is no longer skipped."
   end
 
   def draft
@@ -88,7 +88,12 @@ class MessageItemsController < ApplicationController
   private
 
   def load_item = @item = MessageItem.find(params[:id])
-  def reply_path = message_item_path(@item, anchor: "reply")
+  def reply_path = back_or(message_item_path(@item, anchor: "reply"))
+
+  # A click made on the list goes back to that list, as it was filtered.
+  def back_or(path)
+    params[:list].is_a?(ActionController::Parameters) ? message_items_path(params[:list].permit(*MessageInbox::List::PARAMS).to_h.compact_blank) : path
+  end
 
   def payload(kind)
     case kind

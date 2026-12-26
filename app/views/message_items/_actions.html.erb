@@ -1,0 +1,48 @@
+<%# locals: (item:, list:) %>
+<%# What can be done with an item without opening it. Only what fits its status; stopping a live session,
+    full permissions and a free-text answer are on the item's own page. %>
+<% back = message_list_params(list) %>
+<% act = act_message_item_path(item) %>
+<% about = ": #{item.display_subject}" %>
+<% turbo = { turbo_action: "replace" } %>
+<% status = item.shown_status %>
+<div class="msg-acts" role="group" aria-label="Actions for <%= item.display_subject %>">
+  <% case status %>
+  <% when "new" %>
+    <% if message_asks_project?(item) %>
+      <details name="acts-<%= item.id %>"><summary class="btn btn-primary btn-sm" aria-label="Go<%= about %>. Asks which project."><%= icon("play") %> Go</summary>
+        <%= form_with url: act, class: "msg-form", data: turbo do %>
+          <%= hidden_field_tag :kind, "go", id: nil %><%= message_list_fields(back) %>
+          <%= render "message_items/project_choice", item: item, id: "project_#{item.id}" %>
+          <button type="submit" class="btn btn-primary btn-sm">Start a session</button>
+        <% end %></details>
+    <% else %>
+      <%= button_to act, params: { kind: "go", **back }, form: { data: turbo }, class: "btn btn-primary btn-sm", "aria-label": "Go#{about}" do %><%= icon("play") %> Go<% end %>
+    <% end %>
+  <% when "needs_me" %>
+    <%= link_to message_answer_word(item), message_item_path(item, anchor: "session"), class: "btn btn-primary btn-sm", "aria-label": "#{message_answer_word(item)}#{about}" %>
+  <% when "paused" %>
+    <%= button_to act, params: { kind: "resume", **back }, form: { data: turbo }, class: "btn btn-primary btn-sm", "aria-label": "Resume#{about}" do %><%= icon("play") %> Resume<% end %>
+  <% end %>
+
+  <% if item.hidden? %>
+    <%= button_to "Put back in the list", act, params: { kind: "reopen", **back }, form: { data: turbo }, class: "btn btn-secondary btn-sm", "aria-label": "Put back in the list#{about}" %>
+  <% elsif list.draft == item.id %>
+    <%= link_to "Close reply", message_items_path(list.params), data: turbo, class: "btn btn-secondary btn-sm", "aria-label": "Close reply#{about}" %>
+  <% elsif MessageInbox::Draft.new(item).status %>
+    <%= link_to message_items_path(list.params(draft: item.id)), data: turbo, class: "btn btn-secondary btn-sm", "aria-label": "Draft#{about}. Opens the reply below." do %><%= icon("pencil") %> Draft<% end %>
+  <% else %>
+    <%= button_to draft_message_item_path(item), params: message_list_params(list, draft: item.id), form: { data: turbo }, class: "btn btn-secondary btn-sm", "aria-label": "Draft#{about}. Writes a reply below." do %><%= icon("pencil") %> Draft<% end %>
+  <% end %>
+
+  <% if %w[new paused].include?(status) %>
+    <%= button_to "Ignore", act, params: { kind: "ignore", **back }, form: { data: turbo }, class: "btn btn-secondary btn-sm", "aria-label": "Ignore#{about}" %>
+  <% end %>
+  <% if status == "new" %>
+    <details name="acts-<%= item.id %>"><summary class="btn btn-secondary btn-sm" aria-label="Remind me later<%= about %>"><%= icon("clock") %> Remind me later</summary>
+      <div class="msg-actions">
+        <% MessageItemsHelper::SNOOZES.each do |at, label| %><%= button_to label, act, params: { kind: "snooze", at: at, **back }, form: { data: turbo }, class: "btn btn-secondary btn-sm", title: format_time(message_snooze_time(at)) %><% end %>
+        <%= link_to "Another time", message_item_path(item, anchor: "next-h"), class: "btn btn-quiet btn-sm" %>
+      </div></details>
+  <% end %>
+</div>

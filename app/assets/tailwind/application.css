@@ -40,6 +40,11 @@
   --color-block-wash: #F8EDDC;
   --color-skip-ink: #6B6358;
   --color-skip-wash: #EFEBE2;
+
+  /* A message whose session waits for the person: orange, apart from amber (accent) and red (critical). */
+  --color-needs: #FF8A00;
+  --color-needs-ink: #943800;
+  --color-needs-wash: color-mix(in srgb, var(--color-needs) 42%, var(--color-paper-raised));
 }
 
 /* ---------------------------------------------------------------
@@ -392,6 +397,10 @@ html[data-theme="dark"] {
   --color-block-wash: #2A1F08;
   --color-skip-ink: #A3A3A3;
   --color-skip-wash: #1C1C1C;
+
+  --color-needs: #FF7A00;
+  --color-needs-ink: #FFB879;
+  --color-needs-wash: color-mix(in srgb, var(--color-needs) 55%, var(--color-paper-raised));
 }
 
 /* The main pane carries a faint per-project wash: the inline --page-bg holds the
@@ -1218,10 +1227,8 @@ html[data-theme="dark"] .wq-releases { --wq-run: #67E8F9; --wq-run-wash: rgba(10
 
   /* ---- Messages (/messages): the list, an item, its session and its reply ---- */
   .pill-run { --t: #0C6A84; background: color-mix(in srgb, var(--t) 14%, var(--color-paper-raised)); color: var(--t); border-color: color-mix(in srgb, var(--t) 30%, transparent); }
-  .pill-needs, .msg-row-needs, .msg-card-needs { --t: #B4470B; }
   html[data-theme="dark"] .pill-run { --t: #67E8F9; }
-  html[data-theme="dark"] :is(.pill-needs, .msg-row-needs, .msg-card-needs) { --t: #FDA35F; }
-  .pill-needs { background: color-mix(in srgb, var(--t) 16%, var(--color-paper-raised)); color: var(--t); border-color: color-mix(in srgb, var(--t) 45%, transparent); font-weight: 700; }
+  .pill-needs { background: var(--color-needs-ink); color: var(--color-paper-raised); font-weight: 700; }
   .msg-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: end; gap: 10px; margin-bottom: 16px; }
   .msg-filters label, .msg-label { display: block; font-size: 12px; font-weight: 600; color: var(--color-ink-soft); }
   .msg-filters :is(input, select), .msg-label :is(input, select, textarea) { width: 100%; margin-top: 4px; font-weight: 400; color: var(--color-ink); }
@@ -1232,7 +1239,16 @@ html[data-theme="dark"] .wq-releases { --wq-run: #67E8F9; --wq-run-wash: rgba(10
   .msg-group .msg-row { margin-bottom: 0; }
   .msg-row > form { align-self: flex-start; }
   .msg-card { gap: 10px; }
-  .msg-row-needs, .msg-card-needs { border-color: var(--t); background: color-mix(in srgb, var(--t) 7%, var(--color-paper-raised)); }
+  .msg-row-needs, .msg-card-needs { border-color: var(--color-needs); background: var(--color-needs-wash); }
+  :is(.msg-row-needs, .msg-card-needs) :is(.msg-out, .msg-meta, .msg-sum, .msg-hint, .msg-label, .btn-quiet, summary) { color: var(--color-ink); }
+  /* Only the text part of a row opens it; the strip of buttons under it never does. */
+  .msg-open { position: relative; display: flex; flex-direction: column; gap: 6px; }
+  .msg-open .tap-link::after { content: ""; position: absolute; inset: 0; }
+  .msg-open .msg-out { position: relative; z-index: 1; }
+  .msg-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+  .msg-acts > details[open] { flex-basis: 100%; }
+  .msg-acts > details > :not(summary) { margin-top: 10px; }
+  .msg-row .msg-card { margin-top: 6px; }
   .msg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--color-ink-soft); overflow-wrap: anywhere; }
   .msg-meta strong { color: var(--color-ink); }
   .msg-title { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--color-ink); overflow-wrap: anywhere; }
@@ -1255,8 +1271,8 @@ html[data-theme="dark"] .wq-releases { --wq-run: #67E8F9; --wq-run-wash: rgba(10
   .msg-fold { margin-bottom: 12px; }
   .msg-fold > .msg-filters { margin-top: 8px; }
   :is(.msg-card, .msg-fold) summary { display: list-item; min-height: 36px; padding-block: 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--color-amber-ink); }
-  :is(.msg-card, .msg-fold) summary::before { content: "▸"; display: inline-block; width: 1.2em; }
-  :is(.msg-card details, .msg-fold)[open] > summary::before { content: "▾"; }
+  :is(.msg-card, .msg-fold) summary::before { content: "▸" / ""; display: inline-block; width: 1.2em; }
+  :is(.msg-card details, .msg-fold)[open] > summary::before { content: "▾" / ""; }
 
   /* ---- Empty state: what is missing, why, and the one thing to do next ---- */
   .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 16px; text-align: center; }

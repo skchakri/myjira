@@ -18,6 +18,27 @@ module MessageItemsHelper
     ].compact)
   end
 
+  # Read once per page: finding the real checkouts looks at the disk.
+  def message_projects = @message_projects ||= MessageInbox::Projects.all
+
+  # Go never guesses: an app without a project, or a label no checkout matches, is asked about.
+  def message_asks_project?(item)
+    item.project_unsure? || (item.app.present? && MessageInbox::Projects.match(item.app, message_projects).nil?)
+  end
+
+  # Sent along with a click made on the list, so the person comes back to the same list (`draft`: with
+  # that item's reply open).
+  def message_list_params(list, **changes) = { list: { on: 1, **list.params(draft: list.draft, **changes) } }
+
+  def message_list_fields(back)
+    safe_join(back.to_h.fetch(:list, {}).map { |k, v| hidden_field_tag("list[#{k}]", v, id: nil) })
+  end
+
+  # Where the reply was opened from: that list, or the item's own page.
+  def message_answer_word(item)
+    { "finished" => "See the result", "permission" => "See what it asks" }.fetch(item.question&.dig("kind"), "Answer")
+  end
+
   def message_gmail_link(item)
     return unless item.gmail_url
 

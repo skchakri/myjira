@@ -15,18 +15,18 @@ module MessageInbox
     def real?(path) = !path.match?(NOT_REAL) && !Project.worktree_path?(path) && File.directory?(File.join(path, ".git"))
 
     # The one project a label names, or nil when none or several do. Never a near miss.
-    def match(label)
+    def match(label, projects = all)
       wanted = squash(label)
       return if wanted.empty?
 
-      hits = all.select { |p| [p.name, p.slug, File.basename(p.repo_path)].any? { |n| squash(n) == wanted } }
+      hits = projects.select { |p| [p.name, p.slug, File.basename(p.repo_path)].any? { |n| squash(n) == wanted } }
       hits.one? ? hits.first : hits.find { |p| p.name == label }
     end
 
     # Likely ones first, for "Which project?".
-    def suggestions(item, limit: 3)
+    def suggestions(item, projects = all, limit: 3)
       text = squash([item.app, item.client, item.subject, item.sender_address, item.summary].join(" "))
-      all.select { |p| (n = squash(p.name)).length > 3 && text.include?(n) }.map(&:name).first(limit)
+      projects.select { |p| (n = squash(p.name)).length > 3 && text.include?(n) }.map(&:name).first(limit)
     end
 
     def squash(text) = text.to_s.downcase.gsub(/[^a-z0-9]/, "")

@@ -137,4 +137,71 @@ class MessageItemsTest < ActionDispatch::IntegrationTest
     post promote_message_items_path, params: { message_id: "s1" }
     assert_equal %w[promote], commands
   end
+
+  def row_actions
+    get message_items_path(q: "dental")
+    css_select("#message_item_#{@item.id} .msg-acts .btn").map { |b| b.text.strip } - MessageItemsHelper::SNOOZES.values - ["Another time"]
+  end
+
+  test "each row offers what fits its status, outside the part that opens the item" do
+    @item.update!(draft: nil)
+    row = "#message_item_#{@item.id}"
+    assert_equal ["Go", "Draft", "Ignore", "Remind me later"], row_actions
+    assert_select "#{row} .msg-open form, #{row} .msg-open button", 0
+    assert_select "#{row} .msg-acts .tap-link", 0
+    @item.update!(status: "working")
+    assert_equal ["Draft"], row_actions
+    @item.update!(status: "needs_me", question: { "text" => "Which day?", "kind" => "question", "suggestions" => %w[Tue Wed] })
+    assert_equal ["Answer", "Draft"], row_actions
+    assert_select "#{row}.msg-row-needs .pill", text: "Needs me"
+    assert_select "#{row} a[href='#{message_item_path(@item, anchor: 'session')}']", text: "Answer"
+    get message_item_path(@item)
+    assert_select "#session.msg-card-needs button[name=choice]", 2
+    @item.update!(status: "paused", question: nil)
+    assert_equal ["Resume", "Draft", "Ignore"], row_actions
+    @item.update!(status: "done")
+    assert_equal ["Put back in the list"], row_actions
+  end
+
+  test "a row's button comes back to the list as it was filtered, and Go from it has normal permissions" do
+    get message_items_path(area: "personal", group: "client")
+    assert_select "#message_item_#{@item.id} form[action='#{act_message_item_path(@item)}'] input[name='list[area]'][value=personal]"
+    act "go", list: { on: 1, area: "personal", group: "client", evil: "x" }
+    assert_redirected_to message_items_path(area: "personal", group: "client")
+    assert_equal %w[working normal], @item.reload.values_at(:status, :permission_mode)
+  end
+
+  test "Go on a row asks which project when it isn't certain" do
+    unlabelled = MessageItem.create!(key: "gmail:t3", area: "apps", subject: "Something broke", received_at: Time.current)
+    unmatched = MessageItem.create!(key: "gmail:t4", area: "apps", app: "No Such App", subject: "Also broke", received_at: Time.current)
+    [unlabelled, unmatched].each do |item|
+      get message_items_path
+      assert_select "#message_item_#{item.id} details form select[name=project][required]"
+      assert_select "#message_item_#{item.id} .msg-acts > form input[name=kind][value=go]", 0
+      post act_message_item_path(item), params: { kind: "go", list: { on: 1 } }
+      assert_redirected_to message_items_path
+      assert_match(/project/, flash[:alert])
+      assert_equal "new", item.reload.status
+    end
+  end
+
+  test "Draft on a row opens the reply under it, with Send and Undo there" do
+    list = { on: 1, area: "personal", draft: @item.id }
+    row = "#message_item_#{@item.id}"
+    get message_items_path(list.except(:on))
+    assert_select "#{row} button[name=send]", text: "Send"
+    assert_select "#{row} .msg-acts a", text: "Close reply"
+    patch draft_message_item_path(@item), params: { draft_id: "d1", text: "Tuesday at 9", send: 1, list: list }
+    assert_redirected_to message_items_path(list.except(:on))
+    follow_redirect!
+    assert_select "#{row} form[action='#{undo_message_item_path(@item)}'] input[name='list[draft]']"
+    post undo_message_item_path(@item), params: { list: list }
+    assert_redirected_to message_items_path(list.except(:on))
+
+    @item.update!(draft: nil)
+    MessageCommand.delete_all
+    post draft_message_item_path(@item), params: { list: list }
+    follow_redirect!
+    assert_select "#{row} #reply [role=status]", text: /writing a draft/
+  end
 end

@@ -6,12 +6,15 @@ module MessageInbox
     GROUPS = %w[client app].freeze
     NONE = "none".freeze
 
-    attr_reader :filters, :status, :group, :query
+    PARAMS = [*FILTERS, "status", "group", "q", "draft"].freeze
+
+    attr_reader :filters, :status, :group, :query, :draft
 
     def initialize(params = {})
       @status = params[:status].presence_in(MessageItem::STATUSES.keys)
       @filters = FILTERS.index_with { |f| params[f].to_s.presence }.compact
       @group = params[:group].presence_in(GROUPS)
+      @draft = params[:draft].to_s.presence # the item whose reply is open under its row
       @query = params[:q].to_s.strip.first(100).presence
     end
 

@@ -1,6 +1,6 @@
 <%# locals: (item:) %>
 <% question = item.question if %w[needs_me paused].include?(item.status) %>
-<section class="msg-card <%= 'msg-card-needs' if item.status == 'needs_me' %>" aria-labelledby="session-h">
+<section id="session" class="msg-card <%= 'msg-card-needs' if item.status == 'needs_me' %>" aria-labelledby="session-h">
   <div class="msg-meta">
     <h2 id="session-h" class="msg-h"><%= item.status == "needs_me" ? (question&.dig("kind") == "finished" ? "The session is finished" : "The session needs you") : "Session" %></h2>
     <%= message_status(item) %>
