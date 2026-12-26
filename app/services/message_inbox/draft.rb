@@ -5,6 +5,7 @@ module MessageInbox
     LOST_AFTER = 3.minutes
     WRITE_WITHIN = 10.minutes # the same limits as Homey's MessageDraft
     EDITABLE = %w[ready failed draft_failed].freeze
+    BLANK = /\[[^\[\]]*[[:alpha:]][^\[\]]*\]/ # what Claude leaves to fill in, "[date]"; Homey refuses to send it too
 
     def initialize(item)
       @item = item
@@ -26,6 +27,9 @@ module MessageInbox
 
       @data["status"]
     end
+
+    def self.blanks(text) = text.to_s.scan(BLANK).map { |b| b.squish.truncate(60) }.uniq
+    def blanks = self.class.blanks(text_shown)
 
     def editable? = EDITABLE.include?(status)
     def text_shown = held ? held.payload["text"] : (unsent_edit || text)

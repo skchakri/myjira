@@ -57,14 +57,18 @@ class MessageItemsController < ApplicationController
 
   def save_draft
     text = params[:text].to_s.strip.first(20_000)
+    sending = params[:send] == "1"
+    blanks = sending ? MessageInbox::Draft.blanks(text) : []
     @item.with_lock do
       draft = MessageInbox::Draft.new(@item)
       raise MessageInbox::Invalid, "That reply was already sent, or is being sent" unless draft.editable? && draft.id == params[:draft_id]
       raise MessageInbox::Invalid, "Write something first" if text.blank?
 
-      MessageCommand.issue!(@item.key, params[:send] == "1" ? "send" : "save_draft", { draft_id: draft.id, text: text })
+      MessageCommand.issue!(@item.key, sending && blanks.empty? ? "send" : "save_draft", { draft_id: draft.id, text: text })
     end
-    redirect_to reply_path, notice: ("Draft saved." unless params[:send] == "1")
+    return redirect_to(reply_path, alert: "Not sent. Fill in or remove #{blanks.to_sentence}, then press Send again.") if blanks.any?
+
+    redirect_to reply_path, notice: ("Draft saved." unless sending)
   end
 
   def undo

@@ -39,6 +39,7 @@
       <%= hidden_field_tag :draft_id, draft.id, id: nil %>
       <p class="msg-hint">To <strong><%= draft.to || "nobody: this email has no address to reply to" %></strong>, from your Gmail address, in the same thread</p>
       <label class="msg-label">Your reply <%= text_area_tag :text, draft.text_shown, rows: 8, maxlength: 20_000, required: true %></label>
+      <% if draft.blanks.any? %><p class="msg-hint">Fill in or remove before sending: <strong><%= draft.blanks.to_sentence %></strong></p><% end %>
       <div class="msg-actions">
         <button type="submit" name="send" value="1" class="btn btn-primary" <%= "disabled" if blocked || draft.to.blank? %>>Send</button>
         <button type="submit" class="btn btn-secondary">Save draft</button>
