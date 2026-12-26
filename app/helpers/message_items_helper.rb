@@ -44,6 +44,14 @@ module MessageItemsHelper
     { "finished" => "See the result", "permission" => "See what it asks" }.fetch(item.question&.dig("kind"), "Answer")
   end
 
+  # Where it is read and answered: the app's admin, or the thread in Gmail.
+  def message_out_link(item, **options)
+    return message_gmail_link(item) unless item.in_app?
+    return unless item.app_url
+
+    link_to "Open in #{item.home_app}", item.app_url, target: "_blank", rel: "noopener", class: "msg-out", "aria-label": "Open in #{item.home_app}: #{item.display_subject}, in a new tab", **options
+  end
+
   def message_gmail_link(item)
     return unless item.gmail_url
 

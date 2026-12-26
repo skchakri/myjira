@@ -1,7 +1,7 @@
 <% content_for :title, "Messages · myjira" %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <%= turbo_stream_from MessageItem::STREAM %>
-<%= page_header "Messages", sub: "Email that needs you, from Homey." do %>
+<%= page_header "Messages", sub: "Email and app messages that need you, from Homey." do %>
   <%= link_to "#{MessageInbox::Sync.skipped.count { |r| local_time(Time.zone.parse(r['at'])).to_date == CalendarJob.today }} skipped today", skipped_message_items_path, class: "btn btn-secondary btn-sm" %>
 <% end %>
 
@@ -52,10 +52,10 @@
           <h3 class="msg-title"><%= link_to item.display_subject, message_item_path(item), class: "tap-link" %></h3>
           <p class="msg-sum"><%= item.shown_status == "needs_me" && item.question ? item.question["text"] : item.summary %></p>
           <% if item.reason.present? && !item.session? %><p class="msg-error"><%= item.reason %></p><% end %>
-          <p class="msg-meta"><%= message_labels(item) %> <%= message_gmail_link(item) %></p>
+          <p class="msg-meta"><%= message_labels(item) %> <%= message_out_link(item) unless item.in_app? && !item.hidden? %></p>
         </div>
         <%= render "message_items/actions", item: item, list: @list %>
-        <% if @list.draft == item.id %><%= render "message_items/reply", item: item, draft: MessageInbox::Draft.new(item), back: message_list_params(@list) %><% end %>
+        <% if @list.draft == item.id && !item.in_app? %><%= render "message_items/reply", item: item, draft: MessageInbox::Draft.new(item), back: message_list_params(@list) %><% end %>
       </article>
     <% end %>
   </section>

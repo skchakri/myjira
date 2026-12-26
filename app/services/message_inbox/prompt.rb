@@ -20,7 +20,7 @@ module MessageInbox
 
     def body
       <<~TEXT
-        The person pressed Go on an item in their message inbox: an email they want handled. Read it first:
+        The person pressed Go on an item in their message inbox: #{@item.in_app? ? "a message waiting in the admin of #{app}" : "an email"} they want handled. Read it first:
 
           #{@read}
 
@@ -34,13 +34,15 @@ module MessageInbox
 
         - A question: {"kind": "question", "text": "...", "suggestions": ["your recommended answer", "another", ...]} with 2 to 4 suggestions, the recommended one first.
         - Access you don't have: {"kind": "access", "what": "...", "why": "...", "how_long": "...", "suggestions": [...]}. Don't look for another way in while you wait.
-        - Finished: {"kind": "finished", "text": "what you did, what is left"}. To answer the sender, put the suggested reply in that text; the person sends it from the item. Never send it yourself.
+        - Finished: {"kind": "finished", "text": "what you did, what is left"}. To answer the sender, put the suggested reply in that text; the person sends it from #{@item.in_app? ? "the admin of #{app}" : "the item"}. Never send it yourself.
 
         Always ask on the item first, even with full permissions: a production deploy, deleting data, a payment, sending any message or email, merging a pull request.
         iCentris AWS: ask for access first. The person signs in on this laptop and tells you the profile; use only that named profile (--profile), read-only unless they say otherwise. Never ask for keys, and never write a key, password or token into the item, this chat or a file.
         Browser work goes through the myjira relay (the myjira-relay skill).
       TEXT
     end
+
+    def app = @item.home_app || "one of their apps"
 
     def note = @item.note.present? ? "\nThe person's own note, which you do follow:\n#{@item.note}\n" : ""
 

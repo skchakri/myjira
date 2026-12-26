@@ -2,9 +2,15 @@
 <%# Homey writes and sends the reply; this shows how far it is and passes the clicks on. %>
 <%# `back` is the list it was opened on (message_list_params), or nothing on the item's own page. %>
 <% status = draft.status %>
+<%# Answered in the app's admin: only a reply that already left from Gmail still shows. %>
+<% status = nil if item.in_app? && %w[requested ready failed draft_failed].include?(status) %>
 <% turbo = { turbo_action: "replace" } %>
 <section class="msg-card" id="reply" aria-labelledby="reply-h">
   <h2 id="reply-h" class="msg-h">Reply</h2>
+  <% if item.in_app? %>
+    <p>Answer it in <%= item.home_app || "the app" %>, not from your Gmail.</p>
+    <%= message_out_link(item, class: "btn btn-primary") %>
+  <% end %>
   <% case status %>
   <% when "requested" %>
     <p role="status">Claude is writing a draft on Homey…</p>
@@ -46,7 +52,7 @@
       </div>
     <% end %>
   <% end %>
-  <% unless %w[requested holding leaving queued sending unknown].include?(status) %>
+  <% unless item.in_app? || %w[requested holding leaving queued sending unknown].include?(status) %>
     <%= tag.details open: status.nil? do %><summary><%= status.nil? ? "Draft a reply" : (status == "sent" ? "Write another reply" : "Draft it again") %></summary>
       <%= form_with url: draft_message_item_path(item), class: "msg-form", data: turbo do %>
         <%= message_list_fields(back) %>

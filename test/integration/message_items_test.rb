@@ -31,6 +31,32 @@ class MessageItemsTest < ActionDispatch::IntegrationTest
     assert_select ".msg-row .pill", text: "Done"
   end
 
+  test "a message from an app opens in that app's admin and can't be answered from Gmail" do
+    @item.update!(source: "app", area: "apps", app: "OwnSites", url: "https://ownsites.io/admin?tab=inbox&thread=c1")
+    get message_items_path(draft: @item.id)
+    assert_select "#message_item_#{@item.id}" do
+      assert_select "a[target=_blank][href='https://ownsites.io/admin?tab=inbox&thread=c1']", text: "Open in OwnSites"
+      assert_select "form[action$='/draft']", 0
+    end
+    get message_item_path(@item)
+    assert_select "#reply", text: /Answer it in OwnSites/
+    assert_select "#reply textarea", 0
+    post draft_message_item_path(@item)
+    patch draft_message_item_path(@item), params: { draft_id: "d1", text: "Hi", send: 1 }
+    assert_match "Answer this one in OwnSites", flash[:alert]
+    assert_empty commands
+    assert_match "the person sends it from the admin of OwnSites", MessageInbox::Prompt.new(@item).to_s
+  end
+
+  test "an app message with an address elsewhere is no link" do
+    ["https://ownsites.io.evil.example/admin", "https://evil.example/", "javascript:alert(1)", "https://ownsites.io@evil.example/"].each do |url|
+      @item.update!(source: "app", url: url)
+      get message_item_path(@item)
+      assert_response :success
+      assert_select "a.msg-out, #reply a", { count: 0 }, url
+    end
+  end
+
   test "email text is escaped and its links aren't clickable" do
     get message_item_path(@item)
     assert_response :success
