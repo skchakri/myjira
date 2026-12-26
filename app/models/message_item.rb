@@ -1,9 +1,11 @@
-# One email thread on /messages. Homey owns the content (messages, labels, draft) and sends it over;
+# One email thread, or one conversation in an app's own admin (source "app"), on /messages. Homey owns the content (messages, labels, draft) and sends it over;
 # this app owns the status and the Claude session. Changing any STATE_FIELDS raises state_rev, which
 # is what gets it sent back to Homey (MessageInbox::Sync).
 class MessageItem < ApplicationRecord
   AREAS = { "work" => "Work", "personal" => "Personal", "apps" => "Apps" }.freeze
-  SOURCE_AREAS = { "gmail" => %w[personal apps] }.freeze
+  SOURCE_AREAS = { "gmail" => %w[personal apps], "app" => %w[apps] }.freeze
+  # The apps whose admin an item may open. Homey sends the address; only these hosts become links.
+  APP_HOSTS = { "myprofvault.com" => "ProfVault", "ownsites.io" => "OwnSites", "wanderply.com" => "Wanderply", "getbrandreel.com" => "Brandreel" }.freeze
   PRIORITIES = %w[critical high medium low].freeze
   STATUSES = { "new" => "New", "queued" => "Waiting to start", "working" => "Working", "needs_me" => "Needs me",
                "paused" => "Paused", "snoozed" => "Snoozed", "done" => "Done", "ignored" => "Ignored" }.freeze
@@ -43,6 +45,10 @@ class MessageItem < ApplicationRecord
   def project_choice = no_project ? "none" : project&.name
   def safe_session_url = session_url.to_s[%r{\Ahttps://claude\.ai/code/session_[A-Za-z0-9]+\z}]
   def gmail_url = url.to_s[%r{\Ahttps://mail\.google\.com/\S+\z}]
+  # Answered in the app's own admin, never from Gmail (Homey refuses it too).
+  def in_app? = source == "app"
+  def app_url = (url if in_app? && home_app)
+  def home_app = APP_HOSTS[url.to_s[%r{\Ahttps://([a-z.]+)/[^\s"'<>]*\z}, 1]]
   def rank = [shown_status == "needs_me" ? 0 : 1, critical? ? 0 : 1, -received_at.to_i]
 
   def commands = MessageCommand.where(key: key)

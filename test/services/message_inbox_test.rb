@@ -43,6 +43,14 @@ class MessageInboxTest < ActiveSupport::TestCase
     hook(record, "UserPromptSubmit")
   end
 
+  test "an app's message syncs under its own key, and a Gmail item can turn into one" do
+    sync(items: [wire("app:profvault-c1", source: "app", url: "https://myprofvault.com/admin/support_tickets/c1"), wire])
+    assert_equal ["app", "ProfVault"], [item("app:profvault-c1").source, item("app:profvault-c1").home_app]
+    acks = sync(items: [wire(rev: 2, source: "app", url: "https://ownsites.io/admin?tab=inbox&thread=c1")])[:item_acks]
+    assert_equal({ "gmail:t1" => 2 }, acks)
+    assert_equal [true, "OwnSites"], [item.in_app?, item.home_app]
+  end
+
   test "items sync once per revision, and an old copy never overwrites a new one" do
     2.times { assert_equal({ "gmail:t1" => 2 }, sync(items: [wire(rev: 2)])[:item_acks]) }
     assert_equal 1, MessageItem.count
