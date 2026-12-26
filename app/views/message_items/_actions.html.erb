@@ -27,6 +27,8 @@
 
   <% if item.hidden? %>
     <%= button_to "Put back in the list", act, params: { kind: "reopen", **back }, form: { data: turbo }, class: "btn btn-secondary btn-sm", "aria-label": "Put back in the list#{about}" %>
+  <% elsif item.in_app? %>
+    <%= message_out_link(item, class: "btn btn-secondary btn-sm") %>
   <% elsif list.draft == item.id %>
     <%= link_to "Close reply", message_items_path(list.params), data: turbo, class: "btn btn-secondary btn-sm", "aria-label": "Close reply#{about}" %>
   <% elsif MessageInbox::Draft.new(item).status %>

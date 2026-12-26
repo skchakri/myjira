@@ -2,6 +2,7 @@
 # labels, the sender and the reply are Homey's to do, so they become a MessageCommand for the relay.
 class MessageItemsController < ApplicationController
   before_action :load_item, except: %i[index skipped promote]
+  before_action :only_gmail, only: %i[draft save_draft]
   rescue_from MessageInbox::Invalid do |e|
     redirect_to back_or(@item ? message_item_path(@item) : message_items_path), alert: e.message
   end
@@ -92,6 +93,7 @@ class MessageItemsController < ApplicationController
   private
 
   def load_item = @item = MessageItem.find(params[:id])
+  def only_gmail = (raise MessageInbox::Invalid, "Answer this one in #{@item.home_app || 'the app'}, not from your Gmail" if @item.in_app?)
   def reply_path = back_or(message_item_path(@item, anchor: "reply"))
 
   # A click made on the list goes back to that list, as it was filtered.
