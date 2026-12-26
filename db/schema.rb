@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -324,6 +324,83 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_000001) do
     t.index ["project_id", "scope", "name"], name: "index_mcp_servers_on_project_scope_name", unique: true
     t.index ["project_id"], name: "index_mcp_servers_on_project_id"
     t.index ["scope", "name"], name: "index_mcp_servers_on_global_scope_name", unique: true, where: "(project_id IS NULL)"
+  end
+
+  create_table "message_commands", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "key", null: false
+    t.string "kind", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "release_at", null: false
+    t.datetime "acked_at"
+    t.datetime "canceled_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "message_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "message_item_id", null: false
+    t.string "kind", null: false
+    t.string "source", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.string "error"
+    t.datetime "created_at", null: false
+    t.index ["message_item_id"], name: "index_message_events_on_message_item_id"
+  end
+
+  create_table "message_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "key", null: false
+    t.string "source", default: "gmail", null: false
+    t.string "area", default: "personal", null: false
+    t.string "client"
+    t.string "app"
+    t.string "priority", default: "medium", null: false
+    t.boolean "unlabelled", default: false, null: false
+    t.boolean "muted", default: false, null: false
+    t.text "subject"
+    t.text "summary"
+    t.string "sender"
+    t.string "sender_address"
+    t.string "url"
+    t.datetime "received_at", null: false
+    t.jsonb "messages", default: [], null: false
+    t.jsonb "draft"
+    t.integer "content_rev", default: 0, null: false
+    t.string "status", default: "new", null: false
+    t.datetime "snoozed_until"
+    t.integer "state_rev", default: 1, null: false
+    t.integer "state_acked_rev", default: 0, null: false
+    t.uuid "project_id"
+    t.boolean "no_project", default: false, null: false
+    t.string "permission_mode", default: "normal", null: false
+    t.text "note"
+    t.string "session_id"
+    t.string "session_url"
+    t.string "folder"
+    t.boolean "session_live", default: false, null: false
+    t.datetime "session_ready_at"
+    t.datetime "session_begun_at"
+    t.datetime "queued_at"
+    t.text "pending_text"
+    t.jsonb "question"
+    t.datetime "waiting_since"
+    t.string "reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_message_items_on_key", unique: true
+    t.index ["project_id"], name: "index_message_items_on_project_id"
+    t.index ["session_id"], name: "index_message_items_on_session_id", unique: true
+    t.index ["status", "received_at"], name: "index_message_items_on_status_and_received_at"
+  end
+
+  create_table "message_jobs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "message_item_id", null: false
+    t.string "kind", null: false
+    t.text "text"
+    t.string "state", default: "queued", null: false
+    t.string "error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_item_id"], name: "index_message_jobs_on_message_item_id"
   end
 
   create_table "playbook_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -646,6 +723,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_000001) do
   add_foreign_key "knowledge_facts", "projects"
   add_foreign_key "mcp_installs", "projects"
   add_foreign_key "mcp_servers", "projects"
+  add_foreign_key "message_events", "message_items", on_delete: :cascade
+  add_foreign_key "message_items", "projects", on_delete: :nullify
+  add_foreign_key "message_jobs", "message_items", on_delete: :cascade
   add_foreign_key "playbook_runs", "playbooks"
   add_foreign_key "playbook_runs", "session_launches"
   add_foreign_key "playbooks", "agents"

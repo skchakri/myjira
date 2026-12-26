@@ -1,0 +1,29 @@
+<%# locals: (item:) %>
+<% question = item.question if %w[needs_me paused].include?(item.status) %>
+<section id="session" class="msg-card <%= 'msg-card-needs' if item.status == 'needs_me' %>" aria-labelledby="session-h">
+  <div class="msg-meta">
+    <h2 id="session-h" class="msg-h"><%= item.status == "needs_me" ? (question&.dig("kind") == "finished" ? "The session is finished" : "The session needs you") : "Session" %></h2>
+    <%= message_status(item) %>
+    <% if item.permission_mode == "full" %><span class="pill pill-accent">Full permissions</span><% end %>
+    <% if item.safe_session_url %><%= link_to "Open in Claude", item.safe_session_url, target: "_blank", rel: "noopener", class: "msg-out" %><% end %>
+  </div>
+  <% if item.status == "queued" %><p class="msg-hint"><%= item.session_live ? "Starts again as soon as the old window has closed." : "Two sessions from this list are running. This one starts when one of them ends or pauses." %></p><% end %>
+  <% if %w[queued working].include?(item.status) && !MessageInbox::Sessions.relay_seen? %><p class="msg-note">The laptop relay isn't answering, so nothing moves until it is back.</p><% end %>
+  <% if item.reason.present? %><p><%= item.reason %></p><% end %>
+  <% if question %><p class="msg-question"><%= question["text"] %></p><% end %>
+  <% if item.status == "needs_me" && question&.dig("kind") == "permission" %>
+    <p class="msg-hint">Permission prompts are answered in the Claude app or the terminal.</p>
+  <% elsif %w[needs_me working paused].include?(item.status) %>
+    <% paused = item.status == "paused" %>
+    <%= form_with url: act_message_item_path(item), class: "msg-form" do %>
+      <%= hidden_field_tag :kind, paused ? "resume" : "answer", id: nil %>
+      <% Array(question&.dig("suggestions")).first(4).each_with_index do |s, i| %>
+        <button type="submit" name="choice" value="<%= s %>" class="btn <%= i.zero? ? 'btn-primary' : 'btn-secondary' %> msg-choice"><%= s %><%= " (recommended)" if i.zero? %></button>
+      <% end %>
+      <label class="msg-label"><%= question ? "Or write your own answer" : (paused ? "Something to tell it (optional)" : "Tell it something") %> <%= text_area_tag :text, nil, rows: 2, maxlength: 4000 %></label>
+      <button type="submit" class="btn <%= paused && question.nil? ? 'btn-primary' : 'btn-secondary' %>"><%= paused ? "Resume" : "Send to the session" %></button>
+    <% end %>
+  <% end %>
+  <% if item.status != "paused" %><%= button_to "Pause the session", act_message_item_path(item), params: { kind: "pause" }, class: "btn btn-quiet btn-sm" %><% end %>
+  <p class="msg-hint">In a terminal: <code><%= item.session_live && item.status != "paused" ? "tmux attach -t #{item.tmux}" : "claude --resume #{item.session_id}" %></code></p>
+</section>

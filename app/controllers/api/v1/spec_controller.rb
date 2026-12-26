@@ -9,6 +9,10 @@ module Api
           no_auth: true,
           endpoints: {
             create_or_upsert_project: "POST #{b}/api/v1/projects  { slug, name, description?, repo_path?, default_base_url? }",
+            message_brief: "GET  #{b}/api/v1/message_items/:id/brief  (the email behind a message session, as untrusted text)",
+            message_question: "POST #{b}/api/v1/message_items/:id/question  { kind: question|access|finished, text | what+why+how_long, suggestions: [2-4] }",
+            message_sync: "POST #{b}/api/v1/message_items/sync  (the laptop relay's exchange with Homey)",
+            message_jobs: "POST #{b}/api/v1/message_sessions/jobs  { results, alive } → { jobs }  (the laptop relay)",
             list_projects: "GET  #{b}/api/v1/projects",
             show_project:  "GET  #{b}/api/v1/projects/:slug",
 

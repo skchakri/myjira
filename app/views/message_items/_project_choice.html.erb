@@ -1,0 +1,5 @@
+<%# locals: (item:, id:) %>
+<% names = message_projects.map(&:name).uniq(&:downcase).sort_by(&:downcase) %>
+<% likely = MessageInbox::Projects.suggestions(item, message_projects) %>
+<label class="msg-label" for="<%= id %>">Which project?</label>
+<%= select_tag :project, grouped_options_for_select({ "Likely" => likely, "Projects" => names - likely, "Not a project" => [["None: a new folder", "none"]] }.reject { |_, list| list.empty? }), prompt: "Choose…", required: true, id: id, class: "msg-select" %>

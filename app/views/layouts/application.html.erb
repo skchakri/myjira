@@ -90,7 +90,7 @@
         </div>
 
         <%# Primary nav: the places in daily use. Everything else sits under More. %>
-        <% primary_controllers = %w[inbox work_queue conversations conversation_messages session_commands document_library documents
+        <% primary_controllers = %w[inbox message_items work_queue conversations conversation_messages session_commands document_library documents
                                     browser_tasks browser_messages calendar calendar_jobs search] %>
         <% more_here = primary_controllers.exclude?(controller_name) %>
         <nav class="px-2 pb-2 shrink-0" aria-label="Main">
@@ -101,6 +101,10 @@
                             end %>
           <%= nav_row "Inbox", inbox_path, icon: "inbox", active: controller_name == "inbox", status: inbox_status,
                       count: { n: waiting["total"], tone: waiting["overdue"].positive? ? :fail : :quiet, id: "sidebar_inbox_count" } %>
+          <%# Messages: email that needs the person, shared with Homey %>
+          <%= nav_row "Messages", message_items_path, icon: "reply", active: controller_name == "message_items",
+                      status: (["dot-block", "#{messages_waiting['needs_me']} sessions waiting on you"] if messages_waiting["needs_me"]),
+                      count: { n: messages_waiting.values.sum, tone: messages_waiting["needs_me"] ? :amber : :quiet } %>
           <%= nav_row "Work Queue", work_queue_path, icon: "list-checks", active: controller_name == "work_queue" %>
           <%# Conversations hub: every CLI session, grouped by project %>
           <%= nav_row "Conversations", conversations_path, icon: "message", active: controller_name == "conversations", count: { n: conversations_total } %>

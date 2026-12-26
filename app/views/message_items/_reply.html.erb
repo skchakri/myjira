@@ -1,0 +1,57 @@
+<%# locals: (item:, draft:, back: {}) %>
+<%# Homey writes and sends the reply; this shows how far it is and passes the clicks on. %>
+<%# `back` is the list it was opened on (message_list_params), or nothing on the item's own page. %>
+<% status = draft.status %>
+<% turbo = { turbo_action: "replace" } %>
+<section class="msg-card" id="reply" aria-labelledby="reply-h">
+  <h2 id="reply-h" class="msg-h">Reply</h2>
+  <% case status %>
+  <% when "requested" %>
+    <p role="status">Claude is writing a draft on Homey…</p>
+  <% when "holding" %>
+    <div class="msg-meta" data-controller="refresh-soon" data-refresh-soon-after-value="<%= ((draft.held.release_at - Time.current) * 1000).ceil + 300 %>">
+      <p role="status">Sending to <strong><%= draft.to %></strong> in a few seconds.</p>
+      <%= button_to undo_message_item_path(item), params: back, form: { data: turbo }, class: "btn btn-primary" do %><%= icon("undo") %> Undo<% end %>
+    </div>
+    <p class="msg-body"><%= draft.text_shown %></p>
+  <% when "leaving", "queued", "sending" %>
+    <p role="status">On its way to <%= draft.to %> through Homey…</p>
+    <p class="msg-body"><%= draft.text_shown %></p>
+  <% when "sent" %>
+    <p><span class="pill pill-pass">Sent</span> to <%= draft.to %>, <%= format_time(draft.sent_at) %></p>
+    <p class="msg-body"><%= draft.text %></p>
+  <% when "unknown" %>
+    <div role="alert">
+      <p><strong>This may or may not have been sent.</strong> Gmail gave no clear answer. It won't be sent again by itself. Look in the thread in Gmail, then say which.</p>
+      <div class="msg-actions">
+        <%= button_to "It was sent", settle_message_item_path(item), params: { went: 1, **back }, form: { data: turbo }, class: "btn btn-secondary" %>
+        <%= button_to "It wasn't: back to the draft", settle_message_item_path(item), params: { went: 0, **back }, form: { data: turbo }, class: "btn btn-secondary" %>
+      </div>
+    </div>
+    <p class="msg-body"><%= draft.text %></p>
+  <% when "ready", "failed", "draft_failed" %>
+    <% if status == "failed" %><p role="alert" class="msg-error"><%= draft.error %></p><% end %>
+    <% if status == "draft_failed" %><p role="alert" class="msg-error">Claude couldn't write a draft. <%= draft.error %> You can write it yourself.</p><% end %>
+    <% blocked = MessageInbox::Sync.outbox == "permission" %>
+    <% if blocked %><p class="msg-note"><strong>Permission needed to send.</strong> Homey can read Gmail but not send yet: run bin/google-consent in the homey repo once and approve sending. Your draft is kept.</p><% end %>
+    <%= form_with url: draft_message_item_path(item), method: :patch, class: "msg-form", data: turbo do %>
+      <%= message_list_fields(back) %>
+      <%= hidden_field_tag :draft_id, draft.id, id: nil %>
+      <p class="msg-hint">To <strong><%= draft.to || "nobody: this email has no address to reply to" %></strong>, from your Gmail address, in the same thread</p>
+      <label class="msg-label">Your reply <%= text_area_tag :text, draft.text_shown, rows: 8, maxlength: 20_000, required: true %></label>
+      <div class="msg-actions">
+        <button type="submit" name="send" value="1" class="btn btn-primary" <%= "disabled" if blocked || draft.to.blank? %>>Send</button>
+        <button type="submit" class="btn btn-secondary">Save draft</button>
+      </div>
+    <% end %>
+  <% end %>
+  <% unless %w[requested holding leaving queued sending unknown].include?(status) %>
+    <%= tag.details open: status.nil? do %><summary><%= status.nil? ? "Draft a reply" : (status == "sent" ? "Write another reply" : "Draft it again") %></summary>
+      <%= form_with url: draft_message_item_path(item), class: "msg-form", data: turbo do %>
+        <%= message_list_fields(back) %>
+        <label class="msg-label">What should it say? (optional) <%= text_area_tag :note, draft.note, rows: 2, maxlength: 4000 %></label>
+        <button type="submit" class="btn btn-secondary">Draft</button>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>
