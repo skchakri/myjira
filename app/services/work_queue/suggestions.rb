@@ -1,5 +1,3 @@
-require "open3"
-
 module WorkQueue
   # Suggested one-click answers for open questions that came without options.
   # A fast Claude call (haiku, low effort, JSON schema) runs on the host runner
@@ -54,7 +52,7 @@ module WorkQueue
         (each under 12 words), the most sensible first. Answer only with the JSON.
         Task: #{item.title}
         Details (truncated): #{item.description.to_s.truncate(1200)}
-        Question: #{question}
+        Question: #{question.to_s.truncate(4000)}
       PROMPT
       out, ok = runner.call(prompt)
       answers = ok ? validate(parse(out)) : nil
@@ -77,12 +75,6 @@ module WorkQueue
       nil
     end
 
-    def claude(prompt)
-      out, status = Open3.capture2("claude", "-p", "--model", MODEL, "--effort", "low", "--output-format", "json",
-                                   "--json-schema", SCHEMA.to_json, "--permission-mode", "dontAsk", stdin_data: prompt)
-      [out, status.success?]
-    rescue SystemCallError
-      ["", false]
-    end
+    def claude(prompt) = ClaudeCli.print(prompt, label: "suggestions", model: MODEL, schema: SCHEMA)
   end
 end

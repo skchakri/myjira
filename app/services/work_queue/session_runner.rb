@@ -52,6 +52,8 @@ module WorkQueue
     GIT_DENIED = ["Bash(git push origin main:*)", "Bash(git push origin HEAD:main:*)", "Bash(git push -f:*)",
                   "Bash(git push --force:*)"].freeze
 
+    DRAIN_WAIT = 2 # seconds to finish reading stderr once claude has exited
+
     Result = Struct.new(:session_id, :text, :error, :cost, :usage, :denials, :exit_ok, keyword_init: true)
 
     attr_reader :pid
@@ -93,17 +95,22 @@ module WorkQueue
     def run(on_spawn: nil)
       emit_note("Phase #{@phase} · #{@choice.model} · effort #{@choice.effort} — #{@choice.reason}", kind: "phase")
       result = Result.new(denials: [], exit_ok: false)
-      Open3.popen2(env, *command, chdir: @cwd, pgroup: true) do |stdin, stdout, wait|
+      status = nil
+      errors = +""
+      Open3.popen3(env, *command, chdir: @cwd, pgroup: true) do |stdin, stdout, stderr, wait|
         @pid = wait.pid
+        drain = Thread.new { drain_errors(stderr, errors) }
         # The prompt goes in first: `claude -p` gives up on stdin after 3 seconds, so nothing
         # that can stall (on_spawn writes to Redis) may sit between the spawn and this write.
-        stdin.write(prompt)
-        stdin.close
-        on_spawn&.call(@pid)
+        send_prompt(stdin)
+        report_spawn(on_spawn)
         stdout.each_line { |line| handle(line, result) }
-        result.exit_ok = wait.value.success?
+        status = wait.value
+        result.exit_ok = status.success?
+        # Not an open-ended join: a process claude left behind may still hold the pipe.
+        drain.kill unless drain.join(DRAIN_WAIT)
       end
-      missing_result(result)
+      missing_result(result, status, errors)
     rescue SystemCallError => e
       emit_note("Could not start claude: #{e.message}", kind: "error")
       result.tap { |r| r.error = true }
@@ -111,10 +118,14 @@ module WorkQueue
 
     # The process ended with no result event (killed, or it exited before its output
     # was read): a failed phase, so it is retried instead of passing as finished.
-    def missing_result(result)
-      return result unless result.text.nil?
+    # When the process itself failed, its exit status and stderr become the text,
+    # so the retry prompt and the item's log say why.
+    def missing_result(result, status, errors)
+      # Some failures (e.g. an unknown --resume id) do send a result event, with no text in it.
+      return result unless result.text.nil? || (result.text.blank? && !status.success?)
 
-      emit_note("Claude exited without a final result; treating this phase as failed", kind: "error")
+      result.text = "claude ended without a result (#{ClaudeCli.failure(status, errors)})" unless status.success?
+      emit_note(result.text || "Claude exited without a final result; treating this phase as failed", kind: "error")
       result.tap { |r| r.error = true }
     end
 
@@ -170,5 +181,40 @@ module WorkQueue
     end
 
     def self.pr_in(text) = text.to_s[%r{https://github\.com/[\w.-]+/[\w.-]+/pull/\d+}]
+
+    private
+
+    def send_prompt(stdin)
+      stdin.write(prompt)
+      stdin.close
+    rescue Errno::EPIPE
+      nil # claude quit before reading it; its exit status and stderr say why
+    end
+
+    # A run whose pid could not be saved cannot be stopped, so it does not go on.
+    def report_spawn(on_spawn)
+      on_spawn&.call(@pid)
+    rescue StandardError
+      begin
+        Process.kill("TERM", -@pid)
+      rescue Errno::ESRCH
+        nil
+      end
+      raise
+    end
+
+    # Copies stderr to the runner journal, naming the item, and keeps the end of it.
+    def drain_errors(stderr, kept)
+      stderr.each_line do |line|
+        text = ClaudeCli.tail(line)
+        next if text.empty?
+
+        Rails.logger.warn("[work-queue-runner] #{@key} #{@phase} claude stderr: #{text}")
+        kept << text << "\n"
+        kept.slice!(0, kept.length - ClaudeCli::STDERR_TAIL) if kept.length > ClaudeCli::STDERR_TAIL
+      end
+    rescue IOError
+      nil
+    end
   end
 end

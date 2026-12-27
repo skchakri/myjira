@@ -1,5 +1,3 @@
-require "open3"
-
 module WorkQueue
   # Picks model + effort for each phase of a server-run item.
   #  (a) a fast router call: claude-haiku-5-5 at low effort, structured output
@@ -51,7 +49,7 @@ module WorkQueue
 
       routed = ask_router(item, phase, context)
       choice = routed ? cap(routed, table) : Choice.new(model: table["model"], effort: table["effort"],
-                                                        reason: "routing table default", source: "table")
+                                                        reason: "routing table default (router call failed)", source: "table")
       if self.class.valid?(run["override_model"], run["override_effort"])
         choice = Choice.new(model: run["override_model"], effort: run["override_effort"], reason: "your override", source: "override")
       end
@@ -118,12 +116,6 @@ module WorkQueue
       nil
     end
 
-    def claude(prompt)
-      out, status = Open3.capture2("claude", "-p", "--model", ROUTER_MODEL, "--effort", "low", "--output-format", "json",
-                                   "--json-schema", SCHEMA.to_json, "--permission-mode", "dontAsk", stdin_data: prompt)
-      [out, status.success?]
-    rescue SystemCallError
-      ["", false]
-    end
+    def claude(prompt) = ClaudeCli.print(prompt, label: "router", model: ROUTER_MODEL, schema: SCHEMA)
   end
 end
